@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #03050a; color: #e8eef6; min-height: 100vh; display: flex; }
+
+    /* ── LOGIN WALL ── */
+    #login-wall {
+      position: fixed; inset: 0; z-index: 999;
+      display: flex; align-items: center; justify-content: center;
+      background: #03050a;
+      padding: 24px;
+    }
+    .login-card {
+      background: rgba(13,18,32,0.98); border: 1px solid rgba(148,163,184,0.12);
+      border-radius: 24px; padding: 44px; width: 100%; max-width: 380px; text-align: center;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+    }
+    .login-card-icon { font-size: 44px; margin-bottom: 18px; }
+    .login-card h2 { font-size: 24px; font-weight: 900; margin-bottom: 6px; }
+    .login-card p { color: #475569; font-size: 14px; margin-bottom: 26px; }
+    .login-input {
+      width: 100%; padding: 14px 16px; margin-bottom: 14px;
+      background: rgba(5,8,15,0.9); border: 1.5px solid rgba(148,163,184,0.15);
+      border-radius: 13px; color: #e8eef6; font-size: 14px; outline: none;
+      font-family: inherit; transition: border .2s;
+    }
+    .login-input:focus { border-color: #6c3fc5; }
+    .login-btn {
+      width: 100%; padding: 14px; background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; border: none; border-radius: 13px; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit; box-shadow: 0 4px 20px rgba(108,63,197,0.35);
+      transition: all .2s;
+    }
+    .login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,63,197,0.5); }
+    .login-err { color: #fca5a5; font-size: 13px; margin-top: 12px; display: none; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 240px; min-height: 100vh; flex-shrink: 0;
+      background: rgba(6,9,18,0.99); border-right: 1px solid rgba(255,255,255,0.05);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+    }
+    .sidebar-logo {
+      padding: 26px 22px 22px; border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .sidebar-logo .logo-text {
+      font-size: 18px; font-weight: 900;
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      display: block; margin-bottom: 4px;
+    }
+    .admin-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(234,179,8,0.15); border: 1px solid rgba(234,179,8,0.3);
+      color: #fde047; font-size: 10px; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; padding: 3px 10px; border-radius: 999px;
+    }
+    .sidebar-nav { padding: 14px 10px; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; border-radius: 12px; color: #475569;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      border: none; background: none; width: 100%; text-align: left;
+      transition: all .15s; font-family: inherit;
+    }
+    .nav-item:hover { color: #e8eef6; background: rgba(255,255,255,0.04); }
+    .nav-item.active { color: #c4b5fd; background: rgba(108,63,197,0.15); font-weight: 600; }
+    .nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+    .sidebar-footer { padding: 14px 10px; border-top: 1px solid rgba(255,255,255,0.04); }
+    .logout-btn {
+      display: flex; align-items: center; gap: 10px; color: #334155;
+      font-size: 13px; cursor: pointer; background: none; border: none;
+      padding: 10px 14px; border-radius: 10px; width: 100%;
+      transition: all .15s; font-family: inherit;
+    }
+    .logout-btn:hover { color: #e8eef6; background: rgba(255,255,255,0.03); }
+
+    /* ── MAIN ── */
+    .main { margin-left: 240px; flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 30px; background: rgba(6,9,18,0.85);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-title { font-size: 15px; font-weight: 700; }
+    .batman-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.25);
+      color: #fde047; font-size: 12px; font-weight: 700;
+      padding: 6px 14px; border-radius: 999px;
+    }
+
+    /* ── PAGES ── */
+    .page { display: none; padding: 30px; }
+    .page.active { display: block; }
+    .page-header { margin-bottom: 26px; }
+    .page-title { font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
+    .page-sub { color: #475569; font-size: 14px; margin-top: 4px; }
+
+    /* ── REVENUE CARDS ── */
+    .rev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .rev-card {
+      border-radius: 20px; padding: 22px; position: relative; overflow: hidden;
+    }
+    .rev-card.purple { background: linear-gradient(135deg, rgba(108,63,197,0.2), rgba(74,45,138,0.15)); border: 1px solid rgba(108,63,197,0.3); }
+    .rev-card.blue   { background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(14,165,233,0.08)); border: 1px solid rgba(56,189,248,0.2); }
+    .rev-card.green  { background: linear-gradient(135deg, rgba(34,197,94,0.1),  rgba(22,163,74,0.08));  border: 1px solid rgba(34,197,94,0.2); }
+    .rev-card.yellow { background: linear-gradient(135deg, rgba(234,179,8,0.1),  rgba(202,138,4,0.08));  border: 1px solid rgba(234,179,8,0.2); }
+    .rev-icon { font-size: 24px; margin-bottom: 12px; }
+    .rev-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #64748b; }
+    .rev-val { font-size: 34px; font-weight: 900; letter-spacing: -.03em; margin: 6px 0 4px; }
+    .rev-sub { font-size: 12px; color: #475569; }
+
+    /* ── CARD ── */
+    .card {
+      background: rgba(10,14,26,0.95); border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 20px; padding: 24px; margin-bottom: 20px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .card-title { font-size: 15px; font-weight: 700; }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 10px 14px; color: #334155;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    td { padding: 13px 14px; border-bottom: 1px solid rgba(255,255,255,0.03); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.015); }
+    .biz-name { font-weight: 700; font-size: 13px; }
+    .biz-email { color: #475569; font-size: 12px; }
+    .biz-date  { color: #334155; font-size: 12px; }
+
+    /* ── STATUS BADGES ── */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .status-active   { background: rgba(34,197,94,0.12);  border: 1px solid rgba(34,197,94,0.25);  color: #86efac; }
+    .status-trial    { background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.25); color: #7dd3fc; }
+    .status-inactive { background: rgba(148,163,184,0.08); border: 1px solid rgba(148,163,184,0.15); color: #64748b; }
+
+    /* ── PLAN BADGES ── */
+    .plan-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .plan-starter { background: rgba(108,63,197,0.18); color: #c4b5fd; }
+    .plan-growth  { background: rgba(56,189,248,0.15);  color: #7dd3fc; }
+    .plan-premium { background: rgba(234,179,8,0.15);   color: #fde047; }
+
+    /* ── REVENUE BREAKDOWN ── */
+    .rev-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .rev-row:last-child { border-bottom: none; }
+    .rev-row-left { display: flex; align-items: center; gap: 12px; }
+    .rev-row-val { font-weight: 700; color: #c4b5fd; }
+
+    /* ── CSS CHART BARS ── */
+    .chart-section { margin-top: 6px; }
+    .chart-bar-row {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+    }
+    .chart-bar-label { font-size: 12px; color: #64748b; width: 60px; flex-shrink: 0; text-align: right; }
+    .chart-bar-track { flex: 1; height: 12px; background: rgba(255,255,255,0.04); border-radius: 999px; overflow: hidden; }
+    .chart-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6c3fc5, #38bdf8); transition: width .6s cubic-bezier(.4,0,.2,1); }
+    .chart-bar-count { font-size: 12px; font-weight: 700; color: #c4b5fd; width: 36px; text-align: right; }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center; padding: 48px;
+      color: #334155; font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .main { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN WALL ── -->
+<div id="login-wall">
+  <div class="login-card">
+    <div class="login-card-icon">🔐</div>
+    <h2>Admin Panel</h2>
+    <p>Batman only. Enter your credentials to continue.</p>
+    <input class="login-input" type="password" id="pw" placeholder="Admin password" onkeydown="if(event.key==='Enter')checkPass()"/>
+    <button class="login-btn" onclick="checkPass()">Enter Admin</button>
+    <div class="login-err" id="err">Wrong password. Access denied. 🦇</div>
+  </div>
+</div>
+
+<!-- ── ADMIN APP ── -->
+<div id="admin-app" style="display:none; width:100%">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-text">ChatFlow</span>
+      <span class="admin-badge">🦇 Batman Mode</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="showPage('overview', this)">
+        <span class="nav-icon">📊</span> Overview
+      </button>
+      <button class="nav-item" onclick="showPage('businesses', this)">
+        <span class="nav-icon">🏢</span> Businesses
+      </button>
+      <button class="nav-item" onclick="showPage('revenue', this)">
+        <span class="nav-icon">💰</span> Revenue
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="document.getElementById('login-wall').style.display='flex';document.getElementById('admin-app').style.display='none'">
+        <span>🚪</span> Lock Admin
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Overview</div>
+      <div class="batman-badge">🦇 Batman Mode</div>
+    </div>
+
+    <!-- ── OVERVIEW PAGE ── -->
+    <div class="page active" id="page-overview">
+      <div class="rev-grid">
+        <div class="rev-card purple">
+          <div class="rev-icon">💰</div>
+          <div class="rev-label">Monthly Revenue</div>
+          <div class="rev-val" id="totalRevenue">—</div>
+          <div class="rev-sub">Active subscriptions</div>
+        </div>
+        <div class="rev-card blue">
+          <div class="rev-icon">🏢</div>
+          <div class="rev-label">Total Businesses</div>
+          <div class="rev-val" id="totalBiz">—</div>
+          <div class="rev-sub">Registered accounts</div>
+        </div>
+        <div class="rev-card green">
+          <div class="rev-icon">👤</div>
+          <div class="rev-label">Total Leads</div>
+          <div class="rev-val" id="totalLeads">—</div>
+          <div class="rev-sub">Across all widgets</div>
+        </div>
+        <div class="rev-card yellow">
+          <div class="rev-icon">💬</div>
+          <div class="rev-label">Conversations</div>
+          <div class="rev-val" id="totalConvos">—</div>
+          <div class="rev-sub">Total widget chats</div>
+        </div>
+      </div>
+
+      <!-- Revenue by plan -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Revenue by Plan</div>
+        </div>
+        <div id="revenueBreakdown"></div>
+      </div>
+
+      <!-- Plan distribution chart -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Plan Distribution</div>
+        </div>
+        <div class="chart-section" id="planChart"></div>
+      </div>
+    </div>
+
+    <!-- ── BUSINESSES PAGE ── -->
+    <div class="page" id="page-businesses">
+      <div class="page-header">
+        <div class="page-title">All Businesses</div>
+        <div class="page-sub">Every registered account on ChatFlow</div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>Business</th>
+              <th>Email</th>
+              <th>Plan</th>
+              <th>Status</th>
+              <th>Signed Up</th>
+            </tr>
+          </thead>
+          <tbody id="bizTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── REVENUE PAGE ── -->
+    <div class="page" id="page-revenue">
+      <div class="page-header">
+        <div class="page-title">Revenue Details</div>
+        <div class="page-sub">Subscription breakdown and MRR</div>
+      </div>
+      <div class="rev-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div class="rev-card purple">
+          <div class="rev-label">Total MRR</div>
+          <div class="rev-val" id="rev-mrr">—</div>
+        </div>
+        <div class="rev-card blue">
+          <div class="rev-label">Projected ARR</div>
+          <div class="rev-val" id="rev-arr">—</div>
+        </div>
+        <div class="rev-card green">
+          <div class="rev-label">Avg Revenue / Biz</div>
+          <div class="rev-val" id="rev-avg">—</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:20px">Revenue Breakdown</div>
+        <div id="rev-breakdown-full"></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /admin-app -->
+
+<script>
+const PLAN_PRICES = { starter: 79, growth: 149, premium: 299 };
+
+function checkPass() {
+  const pw = document.getElementById('pw').value;
+  if (pw === 'Batman2026') {
+    document.getElementById('login-wall').style.display = 'none';
+    document.getElementById('admin-app').style.display = 'flex';
+    loadAdmin();
+  } else {
+    document.getElementById('err').style.display = 'block';
+    document.getElementById('pw').style.borderColor = 'rgba(239,68,68,0.5)';
+  }
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { overview: 'Overview', businesses: 'All Businesses', revenue: 'Revenue' };
+  document.getElementById('pageTitle').textContent = titles[name] || '';
+}
+
+function planColor(plan) {
+  return { starter: '#c4b5fd', growth: '#7dd3fc', premium: '#fde047' }[plan] || '#94a3b8';
+}
+
+function statusBadge(biz) {
+  // Simplified: consider all active for demo
+  return `<span class="status-badge status-active"><span>●</span> Active</span>`;
+}
+
+async function loadAdmin() {
+  try {
+    const r = await fetch('/api/admin/stats', { headers: { 'x-admin-password': 'Batman2026' } });
+    const d = await r.json();
+
+    const bizCount  = d.businesses.length;
+    const revenue   = d.planCounts.reduce((a, p) => a + (PLAN_PRICES[p.plan] || 0) * p.count, 0);
+    const avgRev    = bizCount ? Math.round(revenue / bizCount) : 0;
+
+    // Overview cards
+    document.getElementById('totalRevenue').textContent = '$' + revenue.toLocaleString();
+    document.getElementById('totalBiz').textContent     = bizCount;
+    document.getElementById('totalLeads').textContent   = d.totalLeads;
+    document.getElementById('totalConvos').textContent  = d.totalConvos;
+
+    // Revenue page cards
+    document.getElementById('rev-mrr').textContent = '$' + revenue.toLocaleString();
+    document.getElementById('rev-arr').textContent = '$' + (revenue * 12).toLocaleString();
+    document.getElementById('rev-avg').textContent = '$' + avgRev;
+
+    // Revenue breakdown
+    const breakdownHTML = d.planCounts.length
+      ? d.planCounts.map(p => `
+          <div class="rev-row">
+            <div class="rev-row-left">
+              <span class="plan-badge plan-${p.plan}">${p.plan.charAt(0).toUpperCase()+p.plan.slice(1)}</span>
+              <span style="color:#64748b;font-size:13px">× ${p.count} business${p.count!==1?'es':''}</span>
+            </div>
+            <span class="rev-row-val">$${((PLAN_PRICES[p.plan]||0)*p.count).toLocaleString()}/mo</span>
+          </div>`).join('')
+      : '<div class="empty">No plan data yet.</div>';
+    document.getElementById('revenueBreakdown').innerHTML = breakdownHTML;
+    document.getElementById('rev-breakdown-full').innerHTML = breakdownHTML;
+
+    // Plan distribution chart
+    const maxCount = Math.max(...d.planCounts.map(p => p.count), 1);
+    document.getElementById('planChart').innerHTML = d.planCounts.length
+      ? d.planCounts.map(p => `
+          <div class="chart-bar-row">
+            <div class="chart-bar-label">${p.plan.charAt(0).toUpperCase()+p.plan.slice(1)}</div>
+            <div class="chart-bar-track">
+              <div class="chart-bar-fill" style="width:${Math.round((p.count/maxCount)*100)}%"></div>
+            </div>
+            <div class="chart-bar-count">${p.count}</div>
+          </div>`).join('')
+      : '<div class="empty">No data yet.</div>';
+
+    // Businesses table
+    document.getElementById('bizTable').innerHTML = d.businesses.length
+      ? d.businesses.map(b => `
+          <tr>
+            <td>
+              <div class="biz-name">${b.name}</div>
+            </td>
+            <td><span class="biz-email">${b.owner_email}</span></td>
+            <td><span class="plan-badge plan-${b.plan||'starter'}">${(b.plan||'starter').charAt(0).toUpperCase()+(b.plan||'starter').slice(1)}</span></td>
+            <td>${statusBadge(b)}</td>
+            <td><span class="biz-date">${b.created_at}</span></td>
+          </tr>`).join('')
+      : '<tr><td colspan="5" class="empty">No businesses yet.</td></tr>';
+
+  } catch(e) { console.error('Admin load error:', e); }
+}
+</script>
+</body>
+</html>

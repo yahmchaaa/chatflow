@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow — Hero Concept Comparison</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #05080f;
+      color: #e8eef6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px;
+    }
+
+    .page-header { text-align: center; margin-bottom: 56px; }
+    .page-eyebrow {
+      font-size: 12px; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; color: #8b5cf6; margin-bottom: 12px;
+    }
+    .page-title {
+      font-size: 46px; font-weight: 900; letter-spacing: -.04em; line-height: 1.1;
+      margin-bottom: 14px;
+    }
+    .page-title span {
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .page-sub {
+      color: #64748b; font-size: 16px; max-width: 500px; margin: 0 auto; line-height: 1.6;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .card {
+      border-radius: 28px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform .3s, box-shadow .3s;
+      position: relative;
+    }
+    .card:hover { transform: translateY(-6px); }
+
+    /* Card 2 - Grid Glow */
+    .card-grid {
+      background: #03050d;
+      box-shadow: 0 8px 40px rgba(108,63,197,0.15);
+      border-color: rgba(108,63,197,0.25);
+    }
+    .card-grid:hover {
+      box-shadow: 0 20px 60px rgba(108,63,197,0.3);
+      border-color: rgba(108,63,197,0.5);
+    }
+
+    /* Card 4 - Night Abstract */
+    .card-night {
+      background: #080a12;
+      box-shadow: 0 8px 40px rgba(245,158,11,0.08);
+      border-color: rgba(245,158,11,0.15);
+    }
+    .card-night:hover {
+      box-shadow: 0 20px 60px rgba(245,158,11,0.15);
+      border-color: rgba(245,158,11,0.35);
+    }
+
+    /* Mini preview canvases */
+    .card-preview {
+      position: relative;
+      height: 220px;
+      overflow: hidden;
+    }
+    .card-preview canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
+
+    /* Grid preview for card 2 */
+    .preview-grid-bg {
+      position: absolute; inset: 0;
+      background-color: #03050d;
+      background-image:
+        linear-gradient(rgba(108,63,197,0.15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(108,63,197,0.15) 1px, transparent 1px);
+      background-size: 30px 30px;
+    }
+    .preview-orb-1 {
+      position: absolute; top: -30px; left: 20%;
+      width: 220px; height: 220px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(108,63,197,0.4) 0%, transparent 70%);
+      filter: blur(40px);
+    }
+    .preview-orb-2 {
+      position: absolute; bottom: -20px; right: 5%;
+      width: 140px; height: 140px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(56,189,248,0.3) 0%, transparent 70%);
+      filter: blur(30px);
+    }
+
+    /* Night preview */
+    .preview-night-bg {
+      position: absolute; inset: 0;
+      background: linear-gradient(170deg, #0a0c18 0%, #08080f 100%);
+    }
+    .preview-night-bloom-1 {
+      position: absolute; top: 10%; left: 15%;
+      width: 160px; height: 80px;
+      background: radial-gradient(ellipse, rgba(245,158,11,0.15) 0%, transparent 70%);
+      filter: blur(20px);
+    }
+    .preview-night-bloom-2 {
+      position: absolute; top: 20%; right: 10%;
+      width: 120px; height: 60px;
+      background: radial-gradient(ellipse, rgba(56,189,248,0.12) 0%, transparent 70%);
+      filter: blur(15px);
+    }
+    .preview-night-bloom-3 {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 50%;
+      background: radial-gradient(ellipse, rgba(245,158,11,0.08) 0%, transparent 60%);
+      filter: blur(30px);
+    }
+    .preview-fog {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 40%;
+      background: linear-gradient(transparent, rgba(8,10,18,0.8));
+    }
+
+    .card-body {
+      padding: 28px 28px 32px;
+    }
+
+    .card-number {
+      font-size: 11px; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+    .card-grid .card-number { color: #8b5cf6; }
+    .card-night .card-number { color: #f59e0b; }
+
+    .card-name {
+      font-size: 24px; font-weight: 900; letter-spacing: -.02em; margin-bottom: 6px;
+    }
+    .card-desc {
+      font-size: 14px; color: #64748b; line-height: 1.6; margin-bottom: 24px;
+    }
+
+    .card-tags {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px;
+    }
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 999px;
+    }
+    .card-grid .tag {
+      background: rgba(108,63,197,0.12); color: #c4b5fd;
+      border: 1px solid rgba(108,63,197,0.25);
+    }
+    .card-night .tag {
+      background: rgba(245,158,11,0.08); color: #fbbf24;
+      border: 1px solid rgba(245,158,11,0.2);
+    }
+
+    .btn-view {
+      display: block; text-align: center; text-decoration: none;
+      padding: 14px 24px; border-radius: 999px;
+      font-size: 15px; font-weight: 700; transition: all .25s;
+    }
+    .card-grid .btn-view {
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white;
+      box-shadow: 0 4px 20px rgba(108,63,197,0.4);
+    }
+    .card-grid .btn-view:hover {
+      box-shadow: 0 8px 30px rgba(108,63,197,0.6);
+      transform: translateY(-1px);
+    }
+    .card-night .btn-view {
+      background: linear-gradient(135deg, #92400e, #b45309);
+      color: #fef3c7;
+      box-shadow: 0 4px 20px rgba(245,158,11,0.2);
+    }
+    .card-night .btn-view:hover {
+      box-shadow: 0 8px 30px rgba(245,158,11,0.35);
+      transform: translateY(-1px);
+    }
+
+    /* Original link */
+    .original-link {
+      margin-top: 36px;
+      text-align: center;
+      color: #475569;
+      font-size: 13px;
+    }
+    .original-link a {
+      color: #64748b; text-decoration: none;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 1px; transition: color .2s;
+    }
+    .original-link a:hover { color: #94a3b8; }
+
+    @media (max-width: 700px) {
+      .page-title { font-size: 32px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <div class="page-eyebrow">ChatFlow · Hero Concepts</div>
+    <h1 class="page-title">Pick Your <span>Background</span></h1>
+    <p class="page-sub">Two distinct visual directions for the ChatFlow landing page hero. Open each and feel the vibe.</p>
+  </div>
+
+  <div class="cards">
+
+    <!-- Card 2: Grid + Glow -->
+    <div class="card card-grid">
+      <div class="card-preview">
+        <div class="preview-grid-bg"></div>
+        <div class="preview-orb-1"></div>
+        <div class="preview-orb-2"></div>
+        <!-- Mini text overlay -->
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;z-index:2;">
+          <div style="font-size:13px;font-weight:700;color:rgba(196,181,253,0.8);letter-spacing:.05em;">⚡ GRID + GLOW</div>
+          <div style="font-size:28px;font-weight:900;text-align:center;line-height:1.2;text-shadow:0 0 20px rgba(108,63,197,0.5);">Serious.<br/>Futuristic.</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-number">Concept 2</div>
+        <div class="card-name">Grid + Glow</div>
+        <div class="card-desc">Dark background with a subtle futuristic grid, floating glow orbs, and a scan-line effect. The look of enterprise AI software — serious, powerful, premium.</div>
+        <div class="card-tags">
+          <span class="tag">Futuristic</span>
+          <span class="tag">AI / Tech</span>
+          <span class="tag">Purple Energy</span>
+          <span class="tag">Grid Lines</span>
+        </div>
+        <a href="concept-2-grid-glow.html" class="btn-view" target="_blank">Open Concept 2 →</a>
+      </div>
+    </div>
+
+    <!-- Card 4: Night Abstract -->
+    <div class="card card-night">
+      <div class="card-preview">
+        <div class="preview-night-bg"></div>
+        <div class="preview-night-bloom-1"></div>
+        <div class="preview-night-bloom-2"></div>
+        <div class="preview-night-bloom-3"></div>
+        <canvas id="miniCityCanvas"></canvas>
+        <div class="preview-fog"></div>
+        <!-- Mini text overlay -->
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;z-index:4;">
+          <div style="font-size:13px;font-weight:700;color:rgba(251,191,36,0.85);letter-spacing:.05em;">🌃 NIGHT ABSTRACT</div>
+          <div style="font-size:28px;font-weight:900;text-align:center;line-height:1.2;text-shadow:0 0 20px rgba(0,0,0,0.7);">Emotional.<br/>After-hours.</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-number">Concept 4</div>
+        <div class="card-name">Glass City / Night Abstract</div>
+        <div class="card-desc">Blurred geometric city lights, soft amber window glow, subtle rain, and deep atmospheric fog. Emotionally resonant — built for the brand story: "your business never sleeps."</div>
+        <div class="card-tags">
+          <span class="tag">Night Skyline</span>
+          <span class="tag">Amber Warmth</span>
+          <span class="tag">Glass / Blur</span>
+          <span class="tag">After-Hours</span>
+        </div>
+        <a href="concept-4-night-abstract.html" class="btn-view" target="_blank">Open Concept 4 →</a>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="original-link">
+    or go back to → <a href="index.html">Original Landing Page</a>
+  </div>
+
+<script>
+  // Draw mini city on the compare card
+  const mc = document.getElementById('miniCityCanvas');
+  function drawMiniCity() {
+    const W = mc.offsetWidth || 400;
+    const H = mc.offsetHeight || 220;
+    mc.width = W; mc.height = H;
+    const ctx = mc.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+
+    const numB = 20;
+    for (let i = 0; i < numB; i++) {
+      const bx = (W / numB) * i + (Math.random() - 0.5) * (W / numB);
+      const bw = 20 + Math.random() * 50;
+      const bh = H * (0.1 + Math.random() * 0.35);
+      const top = H - bh;
+      ctx.save();
+      ctx.filter = 'blur(1px)';
+      ctx.fillStyle = `rgba(20,15,40,${0.06 + Math.random() * 0.1})`;
+      ctx.fillRect(bx - bw / 2, top, bw, bh);
+      ctx.restore();
+
+      const rows = Math.floor(bh / 10);
+      const cols = Math.floor(bw / 7);
+      for (let r = 0; r < rows - 1; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (Math.random() > 0.45) continue;
+          const wx = bx - bw / 2 + 2 + c * 7;
+          const wy = top + 4 + r * 10;
+          const alpha = 0.2 + Math.random() * 0.5;
+          ctx.fillStyle = Math.random() > 0.3
+            ? `rgba(251,191,36,${alpha})`
+            : `rgba(147,210,253,${alpha * 0.6})`;
+          ctx.fillRect(wx, wy, 4, 4);
+        }
+      }
+    }
+  }
+  drawMiniCity();
+  window.addEventListener('resize', drawMiniCity);
+</script>
+</body>
+</html>

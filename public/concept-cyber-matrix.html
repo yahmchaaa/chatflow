@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow — Matrix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: #000000; color: #00ff41; overflow-x: hidden; }
+
+    /* ── MATRIX RAIN CANVAS ── */
+    #matrix-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none; opacity: 0.12;
+    }
+
+    /* ── SCANLINES ── */
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    @keyframes fadeInUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes pulse-ring { 0%{transform:scale(1);opacity:.7} 100%{transform:scale(2);opacity:0} }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    @keyframes messageSlide { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:translateX(0)} }
+    @keyframes glowText { 0%,100%{text-shadow:0 0 10px rgba(0,255,65,.6),0 0 20px rgba(0,255,65,.3)} 50%{text-shadow:0 0 20px rgba(0,255,65,1),0 0 40px rgba(0,255,65,.6),0 0 60px rgba(0,255,65,.3)} }
+    @keyframes borderBlink { 0%,100%{border-color:rgba(0,255,65,.3)} 50%{border-color:rgba(0,255,65,.9)} }
+    @keyframes hudScan { 0%{transform:translateY(0);opacity:.6} 100%{transform:translateY(100%);opacity:0} }
+    @keyframes typeWriter { from{width:0} to{width:100%} }
+    @keyframes cursor { 0%,100%{opacity:1} 50%{opacity:0} }
+    @keyframes glow { 0%,100%{box-shadow:0 0 15px rgba(0,255,65,.3)} 50%{box-shadow:0 0 35px rgba(0,255,65,.7),0 0 60px rgba(0,255,65,.3)} }
+
+    /* ── NAV ── */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 52px;
+      background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(0,255,65,0.2);
+    }
+    .nav::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,255,65,0.8), transparent); }
+    .nav.scrolled { background: rgba(0,0,0,0.97); }
+    .logo {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px; font-weight: 400; letter-spacing: .08em; color: #00ff41;
+      animation: glowText 3s ease-in-out infinite;
+    }
+    .nav-links { display: flex; align-items: center; gap: 8px; }
+    .nav-links a { color: rgba(0,255,65,0.6); text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 2px; transition: all .2s; font-family: 'Share Tech Mono', monospace; letter-spacing: .05em; }
+    .nav-links a:hover { color: #00ff41; background: rgba(0,255,65,0.05); text-shadow: 0 0 10px rgba(0,255,65,0.7); }
+    .nav-cta {
+      background: transparent !important; color: #00ff41 !important; padding: 9px 20px !important;
+      border: 1px solid rgba(0,255,65,0.7) !important; font-family: 'Share Tech Mono', monospace !important;
+      letter-spacing: .08em !important; font-size: 12px !important;
+      box-shadow: 0 0 12px rgba(0,255,65,0.3) !important;
+      animation: borderBlink 3s ease-in-out infinite !important;
+    }
+    .nav-cta:hover { box-shadow: 0 0 25px rgba(0,255,65,0.7) !important; background: rgba(0,255,65,0.05) !important; }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 120px 24px 80px; overflow: hidden;
+    }
+    .hero-inner { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 60px; max-width: 1200px; width: 100%; flex-wrap: wrap; }
+
+    /* HUD FRAME */
+    .hud-frame {
+      flex: 1; min-width: 320px; max-width: 620px;
+      position: relative; padding: 40px;
+      animation: fadeInUp .8s ease both;
+    }
+    /* HUD corner brackets */
+    .hud-frame::before, .hud-frame::after,
+    .hud-frame .hud-tl::before, .hud-frame .hud-br::after {
+      content: ''; position: absolute;
+      width: 30px; height: 30px;
+      border-color: #00ff41; border-style: solid;
+      opacity: .8;
+    }
+    .hud-frame::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+    .hud-frame::after  { top: 0; right: 0; border-width: 2px 2px 0 0; }
+    .hud-frame .hud-corners::before { content: ''; position: absolute; bottom: 0; left: 0; width: 30px; height: 30px; border-width: 0 0 2px 2px; border-color: #00ff41; border-style: solid; opacity: .8; }
+    .hud-frame .hud-corners::after  { content: ''; position: absolute; bottom: 0; right: 0; width: 30px; height: 30px; border-width: 0 2px 2px 0; border-color: #00ff41; border-style: solid; opacity: .8; }
+    /* HUD scan line inside frame */
+    .hud-scan { position: absolute; left: 0; right: 0; height: 1px; background: rgba(0,255,65,0.6); animation: hudScan 4s linear infinite; box-shadow: 0 0 8px rgba(0,255,65,0.8); pointer-events: none; }
+    /* HUD label */
+    .hud-label-tl { position: absolute; top: 4px; left: 36px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: rgba(0,255,65,0.5); letter-spacing: .15em; }
+    .hud-label-tr { position: absolute; top: 4px; right: 36px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: rgba(0,255,65,0.5); letter-spacing: .1em; animation: cursor 1s infinite; }
+    .hud-label-bl { position: absolute; bottom: 4px; left: 36px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: rgba(0,255,65,0.4); letter-spacing: .1em; }
+
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(0,255,65,0.05); border: 1px solid rgba(0,255,65,0.3);
+      color: rgba(0,255,65,0.8); font-size: 12px; font-weight: 600;
+      padding: 5px 14px; margin-bottom: 24px;
+      font-family: 'Share Tech Mono', monospace; letter-spacing: .08em;
+    }
+    .hero-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: #00ff41; position: relative; }
+    .hero-pill-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #00ff41; animation: pulse-ring 1.5s ease-out infinite; }
+    .hero h1 {
+      font-size: 60px; font-weight: 900; letter-spacing: -.03em; line-height: 1.05; margin-bottom: 22px;
+      color: #00ff41; animation: glowText 4s ease-in-out infinite;
+    }
+    .hero h1 .dim { color: rgba(0,255,65,0.5); }
+    .hero p { font-size: 16px; color: rgba(0,255,65,0.5); line-height: 1.7; margin-bottom: 36px; max-width: 480px; font-family: 'Share Tech Mono', monospace; letter-spacing: .02em; }
+    .btn-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      background: transparent; color: #00ff41;
+      padding: 14px 28px; font-size: 14px; font-weight: 700; text-decoration: none;
+      border: 1px solid rgba(0,255,65,0.7); cursor: pointer;
+      box-shadow: 0 0 15px rgba(0,255,65,0.3), inset 0 0 10px rgba(0,255,65,0.03);
+      transition: all .25s; display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'Share Tech Mono', monospace; letter-spacing: .08em;
+      animation: glow 3s ease-in-out infinite;
+    }
+    .btn-primary:hover { background: rgba(0,255,65,0.08); box-shadow: 0 0 35px rgba(0,255,65,0.7), inset 0 0 20px rgba(0,255,65,0.08); transform: translateY(-2px); }
+    .btn-outline {
+      background: transparent; color: rgba(0,255,65,0.6);
+      padding: 14px 28px; font-size: 14px; font-weight: 600;
+      border: 1px solid rgba(0,255,65,0.2); text-decoration: none; cursor: pointer;
+      transition: all .25s; display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'Share Tech Mono', monospace; letter-spacing: .06em;
+    }
+    .btn-outline:hover { color: #00ff41; border-color: rgba(0,255,65,0.5); }
+    .hero-stats { display: flex; gap: 32px; margin-top: 36px; flex-wrap: wrap; }
+    .hero-stat-val { font-size: 24px; font-weight: 800; color: #00ff41; font-family: 'Share Tech Mono', monospace; text-shadow: 0 0 15px rgba(0,255,65,0.6); }
+    .hero-stat-label { font-size: 11px; color: rgba(0,255,65,0.4); margin-top: 2px; font-family: 'Share Tech Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+
+    /* Widget */
+    .widget-mockup { flex-shrink: 0; width: 320px; animation: float 4s ease-in-out infinite, fadeInUp .8s .3s ease both; }
+    .wm-card {
+      background: rgba(0,8,0,0.97); border: 1px solid rgba(0,255,65,0.5);
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(0,255,65,0.1), 0 24px 80px rgba(0,0,0,0.9), 0 0 60px rgba(0,255,65,0.2);
+      animation: glow 4s ease-in-out infinite;
+    }
+    .wm-header {
+      background: rgba(0,30,0,0.95); padding: 16px 18px; display: flex; align-items: center; gap: 12px;
+      border-bottom: 1px solid rgba(0,255,65,0.3);
+    }
+    .wm-header-bar { position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, #00ff41, transparent); }
+    .wm-avatar { width: 36px; height: 36px; border-radius: 2px; background: rgba(0,255,65,0.1); border: 1px solid rgba(0,255,65,0.4); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .wm-name { font-family: 'Share Tech Mono', monospace; font-weight: 400; font-size: 13px; color: #00ff41; letter-spacing: .08em; text-shadow: 0 0 8px rgba(0,255,65,0.6); }
+    .wm-status { font-size: 10px; color: rgba(0,255,65,0.5); display: flex; align-items: center; gap: 5px; font-family: 'Share Tech Mono', monospace; letter-spacing: .08em; }
+    .wm-status-dot { width: 6px; height: 6px; background: #00ff41; border-radius: 50%; box-shadow: 0 0 6px #00ff41; animation: blink 2s infinite; }
+    .wm-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 220px; }
+    .wm-msg-bot { background: rgba(0,255,65,0.05); border: 1px solid rgba(0,255,65,0.2); border-left: 2px solid rgba(0,255,65,0.6); padding: 10px 14px; font-size: 12px; color: rgba(0,255,65,0.8); max-width: 90%; animation: messageSlide .4s ease both; font-family: 'Share Tech Mono', monospace; letter-spacing: .02em; }
+    .wm-msg-bot:nth-child(2) { animation-delay: .8s; opacity: 0; animation-fill-mode: forwards; }
+    .wm-msg-user { background: rgba(0,255,65,0.08); border: 1px solid rgba(0,255,65,0.3); border-right: 2px solid rgba(0,255,65,0.7); padding: 10px 14px; font-size: 12px; color: #00ff41; max-width: 85%; align-self: flex-end; animation: messageSlide .4s 1.4s ease both; opacity: 0; animation-fill-mode: forwards; font-family: 'Share Tech Mono', monospace; letter-spacing: .02em; }
+    .wm-msg-bot.third { animation-delay: 2s; opacity: 0; animation-fill-mode: forwards; }
+    .wm-typing { display: flex; align-items: center; gap: 4px; padding: 10px 14px; background: rgba(0,255,65,0.04); width: fit-content; animation: messageSlide .4s 1.8s ease both; opacity: 0; animation-fill-mode: forwards; }
+    .wm-dot { width: 6px; height: 6px; border-radius: 50%; background: #00ff41; box-shadow: 0 0 6px #00ff41; }
+    .wm-dot:nth-child(1){animation:blink .9s 0s infinite} .wm-dot:nth-child(2){animation:blink .9s .2s infinite} .wm-dot:nth-child(3){animation:blink .9s .4s infinite}
+    .wm-footer { padding: 12px 16px; border-top: 1px solid rgba(0,255,65,0.15); display: flex; gap: 10px; align-items: center; }
+    .wm-input { flex: 1; background: transparent; border: 1px solid rgba(0,255,65,0.2); padding: 8px 12px; font-size: 11px; color: rgba(0,255,65,0.4); font-family: 'Share Tech Mono', monospace; }
+    .wm-send { width: 34px; height: 34px; background: transparent; border: 1px solid rgba(0,255,65,0.5); display: flex; align-items: center; justify-content: center; font-size: 14px; color: #00ff41; box-shadow: 0 0 8px rgba(0,255,65,0.3); cursor: pointer; }
+
+    /* Sections */
+    .section-wrap { padding: 100px 48px; max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+    .section-label { text-align: center; color: rgba(0,255,65,0.6); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: .2em; margin-bottom: 14px; font-family: 'Share Tech Mono', monospace; }
+    .section-label::before { content: '> '; }
+    .section-title { text-align: center; font-size: 44px; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; margin-bottom: 16px; color: #00ff41; text-shadow: 0 0 30px rgba(0,255,65,0.4); }
+    .section-sub { text-align: center; color: rgba(0,255,65,0.35); font-size: 15px; max-width: 520px; margin: 0 auto 60px; line-height: 1.6; font-family: 'Share Tech Mono', monospace; letter-spacing: .02em; }
+
+    /* Features */
+    .features-section { background: rgba(0,5,0,0.5); border-top: 1px solid rgba(0,255,65,0.1); }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 20px; }
+    .feat {
+      background: rgba(0,8,0,0.9); border: 1px solid rgba(0,255,65,0.2);
+      padding: 28px; position: relative; overflow: hidden;
+      transition: all .3s;
+      animation: glow 4s ease-in-out infinite;
+      animation-delay: var(--d, 0s);
+    }
+    .feat:nth-child(1){--d:0s} .feat:nth-child(2){--d:.5s} .feat:nth-child(3){--d:1s} .feat:nth-child(4){--d:1.5s} .feat:nth-child(5){--d:2s} .feat:nth-child(6){--d:2.5s}
+    .feat::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,255,65,0.5), transparent); }
+    .feat:hover { border-color: rgba(0,255,65,0.7); box-shadow: 0 0 30px rgba(0,255,65,0.15); }
+    .feat-icon { width: 48px; height: 48px; border: 1px solid rgba(0,255,65,0.3); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 16px; background: rgba(0,255,65,0.04); }
+    .feat h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: #00ff41; font-family: 'Share Tech Mono', monospace; letter-spacing: .05em; }
+    .feat p { color: rgba(0,255,65,0.4); line-height: 1.65; font-size: 13px; }
+
+    /* How it works */
+    .how-section { background: rgba(0,3,0,0.7); border-top: 1px solid rgba(0,255,65,0.08); border-bottom: 1px solid rgba(0,255,65,0.08); }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap: 0; }
+    .step { padding: 40px; position: relative; text-align: center; }
+    .step:not(:last-child)::after { content: '>>'; position: absolute; right: -16px; top: 50%; transform: translateY(-50%); font-size: 18px; color: rgba(0,255,65,0.3); font-family: 'Share Tech Mono', monospace; }
+    .step-num { width: 60px; height: 60px; border: 1px solid rgba(0,255,65,0.6); color: #00ff41; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; box-shadow: 0 0 20px rgba(0,255,65,0.3), inset 0 0 15px rgba(0,255,65,0.05); font-family: 'Share Tech Mono', monospace; animation: glow 3s ease-in-out infinite; }
+    .step-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; color: #00ff41; font-family: 'Share Tech Mono', monospace; }
+    .step-desc { color: rgba(0,255,65,0.35); font-size: 13px; line-height: 1.6; }
+
+    /* Testimonials */
+    .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 22px; }
+    .testimonial {
+      background: rgba(0,8,0,0.9); border: 1px solid rgba(0,255,65,0.2);
+      padding: 28px; position: relative; transition: all .3s;
+    }
+    .testimonial::before { content: '"'; position: absolute; top: 8px; right: 20px; font-size: 80px; color: rgba(0,255,65,0.08); font-family: Georgia,serif; line-height: 1; }
+    .testimonial:hover { border-color: rgba(0,255,65,0.5); box-shadow: 0 0 25px rgba(0,255,65,0.1); }
+    .stars { color: #00ff41; font-size: 14px; margin-bottom: 14px; letter-spacing: 3px; text-shadow: 0 0 8px rgba(0,255,65,0.6); }
+    .testimonial-text { color: rgba(0,255,65,0.55); font-size: 14px; line-height: 1.7; margin-bottom: 22px; font-family: 'Share Tech Mono', monospace; letter-spacing: .01em; }
+    .testimonial-author { display: flex; align-items: center; gap: 14px; }
+    .author-avatar { width: 44px; height: 44px; border: 1px solid rgba(0,255,65,0.4); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; color: #00ff41; flex-shrink: 0; background: rgba(0,255,65,0.05); font-family: 'Share Tech Mono', monospace; text-shadow: 0 0 8px rgba(0,255,65,0.5); }
+    .author-name { font-weight: 700; font-size: 13px; color: #00ff41; font-family: 'Share Tech Mono', monospace; }
+    .author-biz { font-size: 11px; color: rgba(0,255,65,0.35); margin-top: 2px; font-family: 'Share Tech Mono', monospace; }
+
+    /* Pricing */
+    .pricing-section { background: #000; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 22px; max-width: 1000px; margin: 0 auto; }
+    .plan {
+      background: rgba(0,8,0,0.95); border: 1px solid rgba(0,255,65,0.2);
+      padding: 32px; display: flex; flex-direction: column;
+      transition: all .3s; position: relative;
+    }
+    .plan.featured {
+      border-color: rgba(0,255,65,0.7);
+      background: rgba(0,255,65,0.03);
+      box-shadow: 0 0 40px rgba(0,255,65,0.2), 0 0 0 1px rgba(0,255,65,0.3);
+      transform: scale(1.02);
+      animation: glow 3s ease-in-out infinite;
+    }
+    .plan.featured::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #00ff41, transparent); }
+    .plan-popular { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: transparent; color: #00ff41; font-size: 10px; font-weight: 400; letter-spacing: .15em; text-transform: uppercase; padding: 4px 16px; border: 1px solid rgba(0,255,65,0.6); white-space: nowrap; box-shadow: 0 0 12px rgba(0,255,65,0.4); font-family: 'Share Tech Mono', monospace; text-shadow: 0 0 8px rgba(0,255,65,0.6); }
+    .plan-name { font-size: 12px; font-weight: 400; text-transform: uppercase; letter-spacing: .2em; color: rgba(0,255,65,0.6); margin-bottom: 12px; font-family: 'Share Tech Mono', monospace; }
+    .plan-price { font-size: 52px; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: #00ff41; text-shadow: 0 0 20px rgba(0,255,65,0.5); }
+    .plan-price span { font-size: 18px; color: rgba(0,255,65,0.35); font-weight: 400; }
+    .plan-desc { color: rgba(0,255,65,0.35); font-size: 13px; margin: 10px 0 24px; font-family: 'Share Tech Mono', monospace; }
+    .plan-divider { border: none; border-top: 1px solid rgba(0,255,65,0.1); margin-bottom: 22px; }
+    .plan-features { list-style: none; display: flex; flex-direction: column; gap: 10px; flex: 1; margin-bottom: 28px; }
+    .plan-features li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: rgba(0,255,65,0.6); font-family: 'Share Tech Mono', monospace; }
+    .plan-features li::before { content: '[+]'; color: rgba(0,255,65,0.8); font-weight: 400; flex-shrink: 0; font-size: 11px; margin-top: 1px; }
+
+    /* CTA */
+    .cta-banner {
+      margin: 60px 48px; background: rgba(0,5,0,0.9);
+      padding: 70px 48px; text-align: center;
+      position: relative; overflow: hidden;
+      border: 1px solid rgba(0,255,65,0.3);
+      box-shadow: 0 0 60px rgba(0,255,65,0.08);
+    }
+    .cta-banner::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #00ff41, transparent); }
+    .cta-banner::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,255,65,0.4), transparent); }
+    .cta-banner h2 { font-size: 42px; font-weight: 900; margin-bottom: 16px; position: relative; z-index: 1; letter-spacing: -.02em; color: #00ff41; animation: glowText 4s ease-in-out infinite; }
+    .cta-banner p { color: rgba(0,255,65,0.4); font-size: 16px; margin-bottom: 36px; position: relative; z-index: 1; font-family: 'Share Tech Mono', monospace; letter-spacing: .03em; }
+    .btn-cta {
+      background: transparent; color: #00ff41; padding: 16px 36px;
+      font-size: 15px; font-weight: 700; text-decoration: none;
+      display: inline-block; position: relative; z-index: 1; transition: all .25s;
+      border: 1px solid rgba(0,255,65,0.7); box-shadow: 0 0 20px rgba(0,255,65,0.3), inset 0 0 15px rgba(0,255,65,0.03);
+      font-family: 'Share Tech Mono', monospace; letter-spacing: .08em;
+      animation: glow 3s ease-in-out infinite;
+    }
+    .btn-cta:hover { background: rgba(0,255,65,0.06); box-shadow: 0 0 50px rgba(0,255,65,0.7), inset 0 0 25px rgba(0,255,65,0.08); }
+
+    /* Footer */
+    footer { border-top: 1px solid rgba(0,255,65,0.1); padding: 60px 48px 40px; background: #000; position: relative; z-index: 1; }
+    .footer-inner { max-width: 1200px; margin: 0 auto; }
+    .footer-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; flex-wrap: wrap; margin-bottom: 48px; }
+    .footer-brand .logo { font-family: 'Share Tech Mono', monospace; font-size: 20px; color: #00ff41; margin-bottom: 12px; display: block; animation: glowText 4s ease-in-out infinite; text-shadow: 0 0 15px rgba(0,255,65,0.7); }
+    .footer-brand p { color: rgba(0,255,65,0.3); font-size: 13px; max-width: 240px; line-height: 1.6; font-family: 'Share Tech Mono', monospace; }
+    .footer-links h4 { font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: .2em; color: rgba(0,255,65,0.5); margin-bottom: 16px; font-family: 'Share Tech Mono', monospace; }
+    .footer-links a { display: block; color: rgba(0,255,65,0.3); text-decoration: none; font-size: 13px; margin-bottom: 10px; transition: color .2s; font-family: 'Share Tech Mono', monospace; }
+    .footer-links a:hover { color: #00ff41; text-shadow: 0 0 8px rgba(0,255,65,0.5); }
+    .footer-bottom { border-top: 1px solid rgba(0,255,65,0.06); padding-top: 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .footer-bottom p { color: rgba(0,255,65,0.2); font-size: 12px; font-family: 'Share Tech Mono', monospace; }
+
+    .concept-badge { position: fixed; bottom: 20px; right: 20px; z-index: 9999; background: transparent; color: #00ff41; padding: 8px 16px; border: 1px solid rgba(0,255,65,0.6); font-size: 12px; font-weight: 400; letter-spacing: .1em; font-family: 'Share Tech Mono', monospace; animation: glow 3s ease-in-out infinite; }
+
+    @media (max-width: 900px) {
+      .hero{padding:100px 24px 60px} .hero h1{font-size:40px} .hero-inner{flex-direction:column;text-align:center} .hud-frame{max-width:100%;padding:30px 20px} .hero p{margin:0 auto 32px} .btn-row{justify-content:center} .hero-stats{justify-content:center} .widget-mockup{width:280px} .section-wrap{padding:70px 24px} .section-title{font-size:34px} .step::after{display:none} .nav{padding:16px 24px} .cta-banner{margin:40px 24px;padding:50px 28px} .cta-banner h2{font-size:28px} footer{padding:48px 24px 32px} .plan.featured{transform:scale(1)}
+    }
+    @media (max-width:640px) { .nav-links a:not(.nav-cta):not(:last-of-type){display:none} }
+  </style>
+</head>
+<body>
+
+<!-- MATRIX RAIN CANVAS -->
+<canvas id="matrix-canvas"></canvas>
+
+<div class="concept-badge">[MATRIX]</div>
+
+<nav class="nav" id="mainNav">
+  <div class="logo">ChatFlow_</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">Protocol</a>
+    <a href="#pricing">Pricing</a>
+    <a href="/dashboard.html">Login</a>
+    <a href="/register.html" class="nav-cta">Initialize →</a>
+  </div>
+</nav>
+
+<section class="hero" id="hero">
+  <div class="hero-inner">
+    <div class="hud-frame">
+      <div class="hud-corners"></div>
+      <div class="hud-scan"></div>
+      <div class="hud-label-tl">SYS.CHATFLOW.v2.6</div>
+      <div class="hud-label-tr">ONLINE_</div>
+      <div class="hud-label-bl">500+ NODES ACTIVE</div>
+
+      <div class="hero-pill">
+        <div class="hero-pill-dot"></div>
+        AI_SYSTEM · LIVE ON 500+ SITES
+      </div>
+      <h1>Your Business <span class="dim">Never Sleeps</span> Anymore.</h1>
+      <p>> ChatFlow deploys an AI agent on your website. Captures leads, answers queries, books appointments — 24/7/365. Even when you're offline.</p>
+      <div class="btn-row">
+        <a href="/register.html" class="btn-primary">[INITIALIZE FREE TRIAL]</a>
+        <a href="#how-it-works" class="btn-outline">[VIEW PROTOCOL]</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-val">3,200+</div><div class="hero-stat-label">LEADS_CAPTURED</div></div>
+        <div class="hero-stat"><div class="hero-stat-val">98%</div><div class="hero-stat-label">RESPONSE_RATE</div></div>
+        <div class="hero-stat"><div class="hero-stat-val">60s</div><div class="hero-stat-label">DEPLOY_TIME</div></div>
+      </div>
+    </div>
+
+    <div class="widget-mockup">
+      <div class="wm-card">
+        <div class="wm-header">
+          <div class="wm-avatar">⚡</div>
+          <div class="wm-header-info">
+            <div class="wm-name">CHAMPS_BARBERSHOP</div>
+            <div class="wm-status"><div class="wm-status-dot"></div> AGENT_ONLINE</div>
+          </div>
+        </div>
+        <div class="wm-body">
+          <div class="wm-msg-bot">> Hey! Welcome to Champs Barbershop. How can I help you today?</div>
+          <div class="wm-msg-bot">> We're open Mon–Sat 9am–7pm. Want to book a cut?</div>
+          <div class="wm-msg-user">Yes! What's the earliest slot tomorrow?</div>
+          <div class="wm-msg-bot third">> 10am and 2pm available tomorrow. Provide name + email to reserve slot? 🗓️</div>
+          <div class="wm-typing"><div class="wm-dot"></div><div class="wm-dot"></div><div class="wm-dot"></div></div>
+        </div>
+        <div class="wm-footer">
+          <div class="wm-input">INPUT_MESSAGE_</div>
+          <div class="wm-send">↵</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features-section" id="features">
+  <div class="section-wrap">
+    <div class="section-label">SYSTEM_FEATURES</div>
+    <div class="section-title">Everything your business needs</div>
+    <div class="section-sub">// One widget. Infinite possibilities. Built for real local businesses.</div>
+    <div class="feat-grid">
+      <div class="feat"><div class="feat-icon">🤖</div><h3>AI_ANSWERS</h3><p>Trained on your business data — hours, services, pricing, FAQs. Responds to customer queries instantly, 24/7.</p></div>
+      <div class="feat"><div class="feat-icon">📧</div><h3>LEAD_CAPTURE</h3><p>Collects visitor names and emails before they disconnect. Every lead routed directly to your dashboard.</p></div>
+      <div class="feat"><div class="feat-icon">⚡</div><h3>60s_DEPLOY</h3><p>Paste one script tag on your site and go live. Compatible with WordPress, Wix, Squarespace, any platform.</p></div>
+      <div class="feat"><div class="feat-icon">🎨</div><h3>CUSTOM_BRAND</h3><p>Your colors, your business name, your greeting. Fully customizable to match your identity.</p></div>
+      <div class="feat"><div class="feat-icon">📊</div><h3>ANALYTICS</h3><p>Full conversation logs, lead tracking, peak hours, top queries. Real intelligence from real data.</p></div>
+      <div class="feat"><div class="feat-icon">🌙</div><h3>ALWAYS_ONLINE</h3><p>No downtime. No sleep. Capture leads at 02:00. Answer questions on weekends. Zero missed customers.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="how-section" id="how-it-works">
+  <div class="section-wrap">
+    <div class="section-label">DEPLOYMENT_PROTOCOL</div>
+    <div class="section-title">Up and running in minutes</div>
+    <div class="section-sub">// No developers. No complex config. Pure results.</div>
+    <div class="steps">
+      <div class="step"><div class="step-num">01</div><div class="step-title">REGISTER</div><div class="step-desc">Create account. Configure your business profile in 2 minutes.</div></div>
+      <div class="step"><div class="step-num">02</div><div class="step-title">INJECT</div><div class="step-desc">Copy embed code. Paste into your site. One script tag. Go live.</div></div>
+      <div class="step"><div class="step-num">03</div><div class="step-title">HARVEST</div><div class="step-desc">Leads, conversations, bookings — auto-collected 24/7 while you rest.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="testimonials">
+  <div class="section-wrap">
+    <div class="section-label">CLIENT_TESTIMONIALS</div>
+    <div class="section-title">Real businesses. Real results.</div>
+    <div class="section-sub">// Hundreds of nodes online. Thousands of leads captured.</div>
+    <div class="testimonials-grid">
+      <div class="testimonial"><div class="stars">★★★★★</div><div class="testimonial-text">"ChatFlow captured 14 new patient inquiries in week one. My front desk was missing calls — the agent handles after-hours traffic perfectly. ROI in one booking."</div><div class="testimonial-author"><div class="author-avatar">MR</div><div><div class="author-name">Dr. Marcus Rivera</div><div class="author-biz">Rivera Family Dental · Miami, FL</div></div></div></div>
+      <div class="testimonial"><div class="stars">★★★★★</div><div class="testimonial-text">"Lost leads every night before ChatFlow. Now the agent qualifies every inquiry. I wake up to a prioritized lead list every morning. Complete game changer."</div><div class="testimonial-author"><div class="author-avatar">TW</div><div><div class="author-name">Tyler Walsh</div><div class="author-biz">Walsh General Contracting · Austin, TX</div></div></div></div>
+      <div class="testimonial"><div class="stars">★★★★★</div><div class="testimonial-text">"My salon books 3 weeks out now. The AI deflects all the availability questions so I can focus. Deployed in 5 minutes. Still can't believe it's this good."</div><div class="testimonial-author"><div class="author-avatar">JA</div><div><div class="author-name">Jasmine Alvarado</div><div class="author-biz">Luxe Hair Studio · Atlanta, GA</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="pricing-section" id="pricing">
+  <div class="section-wrap">
+    <div class="section-label">PRICING_TIERS</div>
+    <div class="section-title">Simple, honest pricing</div>
+    <div class="section-sub">// 30-day trial. No card required. Kill anytime.</div>
+    <div class="pricing-grid">
+      <div class="plan"><div class="plan-name">STARTER</div><div class="plan-price">$79<span>/mo</span></div><div class="plan-desc">// Entry level deployment</div><hr class="plan-divider"/><ul class="plan-features"><li>1 website widget</li><li>AI chat assistant</li><li>Lead capture dashboard</li><li>Basic analytics</li><li>Email support</li></ul><a href="/register.html" class="btn-primary" style="text-align:center;justify-content:center">[INITIALIZE]</a></div>
+      <div class="plan featured"><div class="plan-popular">★ MOST_ACTIVE</div><div class="plan-name">GROWTH</div><div class="plan-price">$149<span>/mo</span></div><div class="plan-desc">// Scaling operators</div><hr class="plan-divider"/><ul class="plan-features"><li>Custom branding &amp; colors</li><li>Full lead dashboard</li><li>Conversation history</li><li>Priority support</li><li>Weekly reports</li><li>3 widgets</li></ul><a href="/register.html" class="btn-primary" style="text-align:center;justify-content:center">[INITIALIZE]</a></div>
+      <div class="plan"><div class="plan-name">PREMIUM</div><div class="plan-price">$299<span>/mo</span></div><div class="plan-desc">// Full system access</div><hr class="plan-divider"/><ul class="plan-features"><li>Everything in Growth</li><li>Custom AI training</li><li>Appointment booking</li><li>Phone &amp; email support</li><li>White-label option</li><li>Unlimited widgets</li></ul><a href="/register.html" class="btn-primary" style="text-align:center;justify-content:center">[INITIALIZE]</a></div>
+    </div>
+  </div>
+</section>
+
+<div class="cta-banner">
+  <h2>Ready to never miss a customer again?</h2>
+  <p>// Join hundreds of local businesses running 24/7 with ChatFlow.</p>
+  <a href="/register.html" class="btn-cta">[START FREE TRIAL — NO CARD REQUIRED]</a>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand"><div class="logo">ChatFlow_</div><p>// AI live support for local businesses. Zero missed customers.</p></div>
+      <div class="footer-links"><h4>PRODUCT</h4><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#how-it-works">Protocol</a></div>
+      <div class="footer-links"><h4>ACCESS</h4><a href="/dashboard.html">Login</a><a href="/register.html">Register</a></div>
+      <div class="footer-links"><h4>INFO</h4><a href="#">About</a><a href="#">Privacy</a><a href="#">Terms</a></div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 ChatFlow · AI Live Support for Local Businesses</p>
+      <p>// Built by Alfred 🎩</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Sticky nav
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', () => { nav.classList.toggle('scrolled', window.scrollY > 40); });
+
+  // Matrix rain
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$#@%&*<>{}[]|/\\';
+  const fontSize = 14;
+  let cols = Math.floor(canvas.width / fontSize);
+  let drops = Array(cols).fill(0).map(() => Math.random() * -100);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(0,0,0,0.04)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = fontSize + 'px Share Tech Mono, monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      const x = i * fontSize;
+      const y = drops[i] * fontSize;
+
+      // Bright leading char
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(char, x, y);
+
+      // Trail
+      ctx.fillStyle = '#00ff41';
+      ctx.fillText(chars[Math.floor(Math.random() * chars.length)], x, y - fontSize);
+
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i] += 0.5;
+    }
+  }
+
+  // Resize handler with column recalculation
+  window.addEventListener('resize', () => {
+    resize();
+    cols = Math.floor(canvas.width / fontSize);
+    drops = Array(cols).fill(0).map(() => Math.random() * -100);
+  });
+
+  setInterval(drawMatrix, 50);
+</script>
+</body>
+</html>

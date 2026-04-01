@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow — Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #05080f; color: #e8eef6; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 32px; background: rgba(10,14,26,0.9);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      backdrop-filter: blur(16px); position: sticky; top: 0; z-index: 100;
+    }
+    .logo {
+      font-size: 20px; font-weight: 900;
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav { display: flex; gap: 4px; }
+    .nav a {
+      padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      color: #64748b; text-decoration: none; transition: all .18s;
+    }
+    .nav a:hover { color: #e8eef6; background: rgba(255,255,255,0.05); }
+    .nav a.active { background: rgba(108,63,197,0.18); color: #c4b5fd; }
+    .logout-btn {
+      background: none; border: none; color: #475569; cursor: pointer;
+      font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 10px;
+      transition: all .18s; font-family: inherit;
+    }
+    .logout-btn:hover { color: #e8eef6; background: rgba(255,255,255,0.04); }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: flex; gap: 28px; max-width: 1100px;
+      margin: 40px auto; padding: 0 32px; flex: 1; align-items: flex-start; width: 100%;
+    }
+    .form-col { flex: 1; min-width: 0; }
+    .preview-col { width: 320px; flex-shrink: 0; position: sticky; top: 90px; }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 28px; }
+    .page-title { font-size: 24px; font-weight: 900; letter-spacing: -.02em; }
+    .page-sub { color: #475569; font-size: 14px; margin-top: 4px; }
+
+    /* ── CARD ── */
+    .card {
+      background: rgba(13,18,32,0.9); border: 1px solid rgba(148,163,184,0.08);
+      border-radius: 20px; padding: 26px; margin-bottom: 20px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+
+    /* ── FIELDS ── */
+    .field { margin-bottom: 20px; }
+    .field:last-child { margin-bottom: 0; }
+    label { display: block; font-size: 13px; color: #94a3b8; font-weight: 600; margin-bottom: 7px; }
+    .field-hint { font-size: 12px; color: #334155; margin-top: 5px; line-height: 1.5; }
+    textarea, input[type=text] {
+      width: 100%; padding: 12px 16px;
+      background: rgba(5,8,15,0.9); border: 1.5px solid rgba(148,163,184,0.15);
+      border-radius: 12px; color: #e8eef6; font-size: 14px; outline: none;
+      font-family: inherit; transition: border .2s; line-height: 1.5;
+    }
+    textarea:focus, input[type=text]:focus { border-color: #6c3fc5; background: rgba(8,12,24,0.95); }
+    textarea { resize: vertical; min-height: 110px; }
+
+    /* ── COLOR ROW ── */
+    .color-row { display: flex; align-items: center; gap: 12px; }
+    input[type=color] {
+      width: 56px; height: 48px; padding: 5px 7px; border-radius: 12px;
+      border: 1.5px solid rgba(148,163,184,0.18); background: rgba(5,8,15,0.9);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .color-display {
+      flex: 1; padding: 13px 16px;
+      background: rgba(5,8,15,0.9); border: 1.5px solid rgba(148,163,184,0.15);
+      border-radius: 12px; font-size: 14px; color: #64748b; font-family: 'Courier New', monospace;
+    }
+    .color-swatch {
+      width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.1); transition: background .2s;
+    }
+
+    /* ── SAVE BAR ── */
+    .save-bar { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+    .btn-save {
+      padding: 13px 28px; background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; border: none; border-radius: 13px; font-size: 15px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(108,63,197,0.3); transition: all .25s;
+      font-family: inherit;
+    }
+    .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(108,63,197,0.45); }
+    .saved-msg { font-size: 13px; color: #22c55e; display: none; font-weight: 600; }
+
+    /* ── LIVE WIDGET PREVIEW ── */
+    .preview-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #475569; margin-bottom: 12px; }
+    .widget-preview {
+      background: rgba(13,18,32,0.95); border: 1px solid rgba(108,63,197,0.25);
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 16px 60px rgba(0,0,0,0.5);
+    }
+    .wp-header {
+      padding: 16px 18px; display: flex; align-items: center; gap: 12px;
+      transition: background .3s;
+    }
+    .wp-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .wp-name { font-weight: 700; font-size: 13px; color: white; }
+    .wp-status { font-size: 11px; color: rgba(255,255,255,0.65); }
+    .wp-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 160px; }
+    .wp-msg {
+      padding: 10px 14px; border-radius: 14px 14px 14px 4px; font-size: 13px;
+      max-width: 88%; transition: background .3s, border .3s;
+    }
+    .wp-footer {
+      padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex; gap: 10px; align-items: center;
+    }
+    .wp-input {
+      flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 9px 12px; font-size: 12px; color: #475569;
+    }
+    .wp-send {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: white; transition: background .3s;
+    }
+    .wp-powered {
+      text-align: center; font-size: 10px; color: #334155; padding: 8px;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; padding: 0 20px; }
+      .preview-col { width: 100%; position: static; }
+      .topbar { padding: 14px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">ChatFlow</div>
+  <div class="nav">
+    <a href="/dashboard.html">Dashboard</a>
+    <a href="/settings.html" class="active">Settings</a>
+    <a href="/dashboard.html">Embed Code</a>
+  </div>
+  <button class="logout-btn" onclick="logout()">Log out</button>
+</div>
+
+<div class="layout">
+  <!-- FORM COLUMN -->
+  <div class="form-col">
+    <div class="page-header">
+      <div class="page-title">Widget Settings</div>
+      <div class="page-sub">Changes apply to your live widget immediately after saving.</div>
+    </div>
+
+    <!-- AI SETTINGS -->
+    <div class="card">
+      <div class="card-title">🤖 AI Personality</div>
+      <div class="field">
+        <label>System Prompt</label>
+        <textarea id="s-prompt" placeholder="You are a helpful assistant for [Your Business Name]. We offer [services]. Our hours are [hours]. Help visitors book appointments and answer questions."></textarea>
+        <div class="field-hint">This defines how your AI behaves. Include your business name, services, hours, and pricing for best results.</div>
+      </div>
+      <div class="field">
+        <label>Greeting Message</label>
+        <input type="text" id="s-greeting" placeholder="Hey! How can I help you today?" oninput="updatePreview()"/>
+        <div class="field-hint">The first message visitors see when they open the chat widget.</div>
+      </div>
+    </div>
+
+    <!-- APPEARANCE -->
+    <div class="card">
+      <div class="card-title">🎨 Appearance</div>
+      <div class="field">
+        <label>Widget Primary Color</label>
+        <div class="color-row">
+          <input type="color" id="s-color" value="#6c3fc5" oninput="updatePreview()"/>
+          <div class="color-display" id="colorHex">#6c3fc5</div>
+          <div class="color-swatch" id="colorSwatch" style="background:#6c3fc5"></div>
+        </div>
+        <div class="field-hint">This color is used for the widget header, send button, and chat bubbles.</div>
+      </div>
+    </div>
+
+    <div class="save-bar">
+      <button class="btn-save" onclick="saveSettings()">Save Settings</button>
+      <span class="saved-msg" id="saved-msg">✓ Settings saved!</span>
+    </div>
+  </div>
+
+  <!-- PREVIEW COLUMN -->
+  <div class="preview-col">
+    <div class="preview-label">Live Preview</div>
+    <div class="widget-preview">
+      <div class="wp-header" id="wp-header" style="background:#6c3fc5">
+        <div class="wp-avatar">✨</div>
+        <div>
+          <div class="wp-name" id="wp-bizname">Your Business</div>
+          <div class="wp-status">● Online now</div>
+        </div>
+      </div>
+      <div class="wp-body">
+        <div class="wp-msg" id="wp-greeting" style="background:rgba(108,63,197,0.15);border:1px solid rgba(108,63,197,0.25);color:#c4b5fd">
+          Hey! How can I help you today?
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:13px;color:#94a3b8;align-self:flex-end;max-width:85%">
+          What are your hours?
+        </div>
+        <div class="wp-msg" style="background:rgba(108,63,197,0.1);border:1px solid rgba(108,63,197,0.2);color:#a78bfa">
+          We're open Mon–Fri 9am–6pm, and Sat 10am–4pm! 😊
+        </div>
+      </div>
+      <div class="wp-footer">
+        <div class="wp-input">Type a message...</div>
+        <div class="wp-send" id="wp-send" style="background:#6c3fc5">→</div>
+      </div>
+      <div class="wp-powered">Powered by ChatFlow ✨</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('chatflow_token');
+if (!token) window.location = '/register.html';
+
+function logout() { localStorage.clear(); window.location = '/'; }
+
+function updatePreview() {
+  const color    = document.getElementById('s-color').value;
+  const greeting = document.getElementById('s-greeting').value || 'Hey! How can I help you today?';
+  document.getElementById('colorHex').textContent    = color;
+  document.getElementById('colorSwatch').style.background = color;
+  document.getElementById('wp-header').style.background   = color;
+  document.getElementById('wp-send').style.background     = color;
+  document.getElementById('wp-greeting').textContent      = greeting;
+}
+
+async function loadSettings() {
+  try {
+    const r = await fetch('/api/dashboard', { headers: { Authorization: 'Bearer ' + token } });
+    const d = await r.json();
+    if (d.error) { window.location = '/'; return; }
+    document.getElementById('s-prompt').value   = d.business.system_prompt || '';
+    document.getElementById('s-color').value    = d.business.primary_color  || '#6c3fc5';
+    document.getElementById('s-greeting').value = d.business.greeting       || '';
+    document.getElementById('wp-bizname').textContent = d.business.name || 'Your Business';
+    updatePreview();
+  } catch { window.location = '/'; }
+}
+
+async function saveSettings() {
+  const body = {
+    system_prompt: document.getElementById('s-prompt').value,
+    primary_color: document.getElementById('s-color').value,
+    greeting:      document.getElementById('s-greeting').value
+  };
+  try {
+    const r = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(body)
+    });
+    if (r.ok) {
+      const m = document.getElementById('saved-msg');
+      m.style.display = 'inline';
+      setTimeout(() => m.style.display = 'none', 3000);
+    }
+  } catch { alert('Save failed. Check your connection.'); }
+}
+
+loadSettings();
+</script>
+</body>
+</html>

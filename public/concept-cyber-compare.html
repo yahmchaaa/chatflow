@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow — Cyber Concept Comparison</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #030606;
+      color: #e8eef6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::after {
+      content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    @keyframes fadeInUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes glow1 { 0%,100%{box-shadow:0 0 20px rgba(0,255,136,0.2),0 0 60px rgba(0,255,136,0.05)} 50%{box-shadow:0 0 40px rgba(0,255,136,0.4),0 0 80px rgba(0,255,136,0.1)} }
+    @keyframes glow2 { 0%,100%{box-shadow:0 0 20px rgba(0,255,65,0.2),0 0 60px rgba(0,229,255,0.05)} 50%{box-shadow:0 0 40px rgba(0,255,65,0.5),0 0 80px rgba(0,229,255,0.15)} }
+    @keyframes glow3 { 0%,100%{box-shadow:0 0 20px rgba(0,255,65,0.3)} 50%{box-shadow:0 0 50px rgba(0,255,65,0.7),0 0 100px rgba(0,255,65,0.2)} }
+    @keyframes scanLine { 0%{transform:translateY(-100%);opacity:0} 5%{opacity:1} 95%{opacity:1} 100%{transform:translateY(100vh);opacity:0} }
+    @keyframes matrixChar { 0%,100%{opacity:.3} 50%{opacity:1} }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+
+    .page { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 60px 40px 80px; }
+
+    .header { text-align: center; margin-bottom: 64px; animation: fadeInUp .6s ease both; }
+    .header-eyebrow {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .2em; color: #00ff88;
+      margin-bottom: 16px; padding: 5px 14px;
+      border: 1px solid rgba(0,255,136,0.3);
+      background: rgba(0,255,136,0.05);
+    }
+    .header h1 { font-size: 52px; font-weight: 900; letter-spacing: -.04em; line-height: 1.1; margin-bottom: 16px; }
+    .header h1 span { color: #00ff88; }
+    .header p { color: #64748b; font-size: 17px; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+    .concepts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; margin-bottom: 60px; }
+
+    .concept-card {
+      border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: transform .3s;
+      animation: fadeInUp .6s ease both;
+      position: relative;
+    }
+    .concept-card:nth-child(1) { animation-delay: .1s; }
+    .concept-card:nth-child(2) { animation-delay: .2s; }
+    .concept-card:nth-child(3) { animation-delay: .3s; }
+
+    .concept-card:hover { transform: translateY(-6px); }
+
+    /* Card 1: Subtle */
+    .card-subtle {
+      background: rgba(5,15,12,0.95);
+      border: 1px solid rgba(0,255,136,0.25);
+      animation: glow1 4s ease-in-out infinite, fadeInUp .6s .1s ease both;
+    }
+    /* Card 2: Strong */
+    .card-strong {
+      background: rgba(2,15,5,0.95);
+      border: 1px solid rgba(0,255,65,0.4);
+      animation: glow2 4s 1s ease-in-out infinite, fadeInUp .6s .2s ease both;
+    }
+    /* Card 3: Matrix */
+    .card-matrix {
+      background: rgba(0,5,0,0.98);
+      border: 1px solid rgba(0,255,65,0.5);
+      animation: glow3 4s 2s ease-in-out infinite, fadeInUp .6s .3s ease both;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* Preview area */
+    .card-preview {
+      position: relative; height: 200px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-subtle .card-preview { background: linear-gradient(135deg, #050a0a 0%, #081510 100%); }
+    .card-strong .card-preview { background: linear-gradient(135deg, #020c02 0%, #031508 100%); }
+    .card-matrix .card-preview { background: #000; }
+
+    /* Preview grid patterns */
+    .card-subtle .card-preview::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(0,255,136,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,136,0.07) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .card-strong .card-preview::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(0,255,65,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,65,0.06) 1px, transparent 1px), linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px, 60px 60px, 15px 15px, 15px 15px;
+    }
+
+    /* Preview mockup elements */
+    .preview-content { position: relative; z-index: 1; text-align: center; padding: 20px; }
+
+    /* Subtle preview */
+    .card-subtle .preview-headline { font-size: 18px; font-weight: 800; color: #00ff88; text-shadow: 0 0 20px rgba(0,255,136,0.5); margin-bottom: 8px; }
+    .card-subtle .preview-sub { font-size: 12px; color: rgba(0,255,136,0.4); margin-bottom: 16px; }
+    .card-subtle .preview-btn { display: inline-block; padding: 7px 18px; border-radius: 999px; background: linear-gradient(135deg, #00a855, #00ff88); color: #050a0a; font-size: 11px; font-weight: 700; }
+    .card-subtle .preview-scan { position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,255,136,0.5), transparent); animation: scanLine 6s ease-in-out infinite; }
+
+    /* Strong preview */
+    .card-strong .preview-headline { font-size: 18px; font-weight: 800; background: linear-gradient(135deg, #00ff41, #00e5ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 10px rgba(0,255,65,0.5)); margin-bottom: 8px; }
+    .card-strong .preview-sub { font-size: 12px; color: rgba(0,255,65,0.4); margin-bottom: 16px; }
+    .card-strong .preview-btn { display: inline-block; padding: 7px 18px; color: #00ff41; font-size: 11px; font-weight: 700; border: 1px solid rgba(0,255,65,0.7); box-shadow: 0 0 12px rgba(0,255,65,0.3); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+    .card-strong .preview-orbs { position: absolute; inset: 0; pointer-events: none; }
+    .card-strong .preview-orbs::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(0,255,65,0.12) 0%, rgba(0,229,255,0.06) 40%, transparent 70%); animation: pulse 4s ease-in-out infinite; }
+
+    /* Matrix preview */
+    .card-matrix .preview-headline { font-family: 'Share Tech Mono', monospace; font-size: 16px; font-weight: 400; color: #00ff41; text-shadow: 0 0 15px rgba(0,255,65,0.8); margin-bottom: 8px; letter-spacing: .05em; animation: matrixChar 2s ease-in-out infinite; }
+    .card-matrix .preview-sub { font-size: 11px; color: rgba(0,255,65,0.4); margin-bottom: 16px; font-family: 'Share Tech Mono', monospace; letter-spacing: .08em; }
+    .card-matrix .preview-btn { display: inline-block; padding: 7px 18px; color: #00ff41; font-size: 11px; font-weight: 400; border: 1px solid rgba(0,255,65,0.6); font-family: 'Share Tech Mono', monospace; letter-spacing: .08em; box-shadow: 0 0 10px rgba(0,255,65,0.3); }
+    /* Mini matrix rain */
+    .matrix-rain-preview { position: absolute; inset: 0; z-index: 0; }
+
+    /* Card body */
+    .card-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+
+    .card-number {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .2em;
+      opacity: .5;
+    }
+    .card-subtle .card-number { color: #00ff88; }
+    .card-strong .card-number { color: #00ff41; }
+    .card-matrix .card-number { color: rgba(0,255,65,0.6); font-family: 'Share Tech Mono', monospace; }
+
+    .card-title { font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
+    .card-subtle .card-title { color: #e8eef6; }
+    .card-strong .card-title { background: linear-gradient(135deg, #00ff41, #00e5ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 6px rgba(0,255,65,0.3)); }
+    .card-matrix .card-title { color: #00ff41; text-shadow: 0 0 15px rgba(0,255,65,0.5); font-family: 'Share Tech Mono', monospace; font-size: 18px; font-weight: 400; }
+
+    .card-desc { font-size: 14px; line-height: 1.6; }
+    .card-subtle .card-desc { color: #64748b; }
+    .card-strong .card-desc { color: #2a5c3a; }
+    .card-matrix .card-desc { color: rgba(0,255,65,0.4); font-family: 'Share Tech Mono', monospace; font-size: 12px; letter-spacing: .02em; }
+
+    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 4px; }
+    .card-subtle .tag { background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.2); color: rgba(0,255,136,0.7); }
+    .card-strong .tag { background: rgba(0,255,65,0.06); border: 1px solid rgba(0,255,65,0.25); color: rgba(0,255,65,0.7); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+    .card-matrix .tag { background: transparent; border: 1px solid rgba(0,255,65,0.2); color: rgba(0,255,65,0.5); font-family: 'Share Tech Mono', monospace; font-size: 10px; }
+
+    .card-cta { margin-top: auto; }
+    .btn-open {
+      display: block; width: 100%; padding: 13px 20px; text-align: center;
+      font-size: 14px; font-weight: 700; text-decoration: none;
+      border-radius: 8px; transition: all .25s; cursor: pointer;
+    }
+    .card-subtle .btn-open { background: linear-gradient(135deg, #00a855, #00ff88); color: #050a0a; box-shadow: 0 4px 20px rgba(0,255,136,0.3); border-radius: 999px; }
+    .card-subtle .btn-open:hover { box-shadow: 0 6px 35px rgba(0,255,136,0.6); transform: translateY(-1px); }
+    .card-strong .btn-open { background: transparent; color: #00ff41; border: 1px solid #00ff41; box-shadow: 0 0 15px rgba(0,255,65,0.3); border-radius: 4px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+    .card-strong .btn-open:hover { background: rgba(0,255,65,0.08); box-shadow: 0 0 35px rgba(0,255,65,0.6); }
+    .card-matrix .btn-open { background: transparent; color: #00ff41; border: 1px solid rgba(0,255,65,0.6); box-shadow: 0 0 12px rgba(0,255,65,0.25); font-family: 'Share Tech Mono', monospace; letter-spacing: .08em; font-size: 12px; border-radius: 0; }
+    .card-matrix .btn-open:hover { box-shadow: 0 0 30px rgba(0,255,65,0.6); background: rgba(0,255,65,0.05); }
+
+    /* Compare table */
+    .compare-section { animation: fadeInUp .6s .4s ease both; opacity: 0; animation-fill-mode: forwards; }
+    .compare-section h2 { font-size: 28px; font-weight: 800; margin-bottom: 24px; text-align: center; color: #00ff88; text-shadow: 0 0 20px rgba(0,255,136,0.3); }
+    .compare-table { width: 100%; border-collapse: collapse; }
+    .compare-table th, .compare-table td { padding: 14px 20px; text-align: left; font-size: 14px; border-bottom: 1px solid rgba(0,255,136,0.06); }
+    .compare-table th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: rgba(0,255,136,0.5); background: rgba(0,255,136,0.03); }
+    .compare-table td:first-child { color: #94a3b8; }
+    .compare-table td.val-subtle { color: #00ff88; font-weight: 600; }
+    .compare-table td.val-strong { color: #00ff41; font-weight: 600; }
+    .compare-table td.val-matrix { color: rgba(0,255,65,0.7); font-weight: 600; font-family: 'Share Tech Mono', monospace; font-size: 13px; }
+    .compare-table tr:hover td { background: rgba(0,255,136,0.02); }
+
+    /* Bottom note */
+    .note { text-align: center; margin-top: 48px; padding: 28px; border: 1px solid rgba(0,255,136,0.12); background: rgba(0,255,136,0.02); border-radius: 12px; }
+    .note p { color: #64748b; font-size: 14px; line-height: 1.6; }
+    .note strong { color: #00ff88; }
+
+    @media (max-width: 768px) {
+      .page { padding: 40px 20px 60px; }
+      .header h1 { font-size: 36px; }
+      .compare-table { font-size: 12px; }
+      .compare-table th, .compare-table td { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="header-eyebrow">ChatFlow · Design Studio</div>
+    <h1>Cyber Theme <span>Comparison</span></h1>
+    <p>Three distinct visual directions for ChatFlow. Each is a complete, client-ready landing page — pick your favorite or mix elements.</p>
+  </div>
+
+  <div class="concepts-grid">
+
+    <!-- CARD 1: Subtle -->
+    <div class="concept-card card-subtle">
+      <div class="card-preview">
+        <div class="preview-scan"></div>
+        <div class="preview-content">
+          <div class="preview-headline">Never Sleeps Anymore.</div>
+          <div class="preview-sub">Business-safe · Converts well · Clean</div>
+          <div class="preview-btn">Start Free Trial →</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-number">Concept 01</div>
+        <div class="card-title">Cyber: Subtle</div>
+        <div class="card-desc">Dark graphite background with scanline overlay. Green (#00ff88) accent mixed with purple. HUD corner brackets on cards. Business-safe with a futuristic edge — impressive without being overwhelming. Highest conversion potential.</div>
+        <div class="card-tags">
+          <span class="tag">Business-Safe</span>
+          <span class="tag">High Conversion</span>
+          <span class="tag">Green + Purple</span>
+          <span class="tag">HUD Brackets</span>
+          <span class="tag">Scanlines</span>
+        </div>
+        <div class="card-cta">
+          <a href="concept-cyber-subtle.html" target="_blank" class="btn-open">Open Concept 1 →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 2: Strong -->
+    <div class="concept-card card-strong">
+      <div class="card-preview">
+        <div class="preview-orbs"></div>
+        <div class="preview-content">
+          <div class="preview-headline">Never Sleeps Anymore.</div>
+          <div class="preview-sub">Neon Green + Cyan · Circuit Grid · Futuristic</div>
+          <div class="preview-btn">START FREE TRIAL →</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-number">Concept 02</div>
+        <div class="card-title">Cyber: Strong</div>
+        <div class="card-desc">Near-black background with dual neon accent — green (#00ff41) and cyan (#00e5ff). Circuit grid lines, glowing card borders, angular clip-path cuts, glowing energy orb behind the hero. Maximum futuristic impact.</div>
+        <div class="card-tags">
+          <span class="tag">Dual Neon</span>
+          <span class="tag">Circuit Grid</span>
+          <span class="tag">Angular UI</span>
+          <span class="tag">Energy Orb</span>
+          <span class="tag">Glow Borders</span>
+        </div>
+        <div class="card-cta">
+          <a href="concept-cyber-strong.html" target="_blank" class="btn-open">OPEN CONCEPT 2 →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 3: Matrix -->
+    <div class="concept-card card-matrix">
+      <div class="card-preview">
+        <canvas class="matrix-rain-preview" id="miniCanvas"></canvas>
+        <div class="preview-content" style="position:relative;z-index:1">
+          <div class="preview-headline">YOUR_BUSINESS_NEVER_SLEEPS_</div>
+          <div class="preview-sub">// TERMINAL_MODE · MATRIX_RAIN · HUD_FRAME</div>
+          <div class="preview-btn">[INITIALIZE]</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-number">// CONCEPT_03</div>
+        <div class="card-title">Cyber: Matrix</div>
+        <div class="card-desc">// Pure black bg. Canvas-based digital rain. Terminal typography via Share Tech Mono. HUD frame around hero. All cards glow green. Emerald primary color. Maximum Matrix energy — unforgettable first impression.</div>
+        <div class="card-tags">
+          <span class="tag">[MATRIX_RAIN]</span>
+          <span class="tag">[TERMINAL_UI]</span>
+          <span class="tag">[HUD_FRAME]</span>
+          <span class="tag">[MONO_FONT]</span>
+          <span class="tag">[MAX_IMPACT]</span>
+        </div>
+        <div class="card-cta">
+          <a href="concept-cyber-matrix.html" target="_blank" class="btn-open">[OPEN_CONCEPT_03]</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Comparison Table -->
+  <div class="compare-section">
+    <h2>Side-by-Side Comparison</h2>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Attribute</th>
+          <th>Subtle</th>
+          <th>Strong</th>
+          <th>Matrix</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Background</td><td class="val-subtle">#050a0a dark graphite</td><td class="val-strong">#020c02 near-black</td><td class="val-matrix">#000000 pure black</td></tr>
+        <tr><td>Primary Accent</td><td class="val-subtle">#00ff88 green</td><td class="val-strong">#00ff41 neon green</td><td class="val-matrix">#00ff41 emerald</td></tr>
+        <tr><td>Secondary Accent</td><td class="val-subtle">#a78bfa purple</td><td class="val-strong">#00e5ff cyan</td><td class="val-matrix">N/A (mono)</td></tr>
+        <tr><td>Typography</td><td class="val-subtle">Inter (clean)</td><td class="val-strong">Inter + angular</td><td class="val-matrix">Share Tech Mono</td></tr>
+        <tr><td>Background FX</td><td class="val-subtle">Grid + scanlines</td><td class="val-strong">Circuit grid + orb</td><td class="val-matrix">Canvas matrix rain</td></tr>
+        <tr><td>Card Style</td><td class="val-subtle">HUD corner brackets</td><td class="val-strong">Glow + angular cut</td><td class="val-matrix">Green glow borders</td></tr>
+        <tr><td>Vibe</td><td class="val-subtle">Business-safe cyber</td><td class="val-strong">High-tech futuristic</td><td class="val-matrix">Full Matrix / terminal</td></tr>
+        <tr><td>Best For</td><td class="val-subtle">Broad audiences</td><td class="val-strong">Tech-forward clients</td><td class="val-matrix">Bold first impression</td></tr>
+        <tr><td>Conversion Focus</td><td class="val-subtle">High</td><td class="val-strong">Medium-High</td><td class="val-matrix">Medium (bold/wow)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note" style="margin-top:40px">
+    <p><strong>All three concepts</strong> are complete, client-ready landing pages with full ChatFlow sections: hero, features, how-it-works, testimonials, pricing, CTA, and footer. Pure HTML/CSS/vanilla JS — no dependencies.</p>
+  </div>
+
+</div>
+
+<script>
+  // Mini matrix rain for card preview
+  const miniCanvas = document.getElementById('miniCanvas');
+  const mCtx = miniCanvas.getContext('2d');
+
+  function resizeMini() {
+    const rect = miniCanvas.parentElement.getBoundingClientRect();
+    miniCanvas.width = rect.width || 320;
+    miniCanvas.height = rect.height || 200;
+  }
+  resizeMini();
+  window.addEventListener('resize', resizeMini);
+
+  const chars = 'アイウエオカキクケコ0123456789ABCDEF$#';
+  const fs = 10;
+  let mDrops = [];
+
+  function initDrops() {
+    const cols = Math.floor(miniCanvas.width / fs);
+    mDrops = Array(cols).fill(0).map(() => Math.random() * -20);
+  }
+  initDrops();
+
+  function drawMini() {
+    mCtx.fillStyle = 'rgba(0,0,0,0.06)';
+    mCtx.fillRect(0, 0, miniCanvas.width, miniCanvas.height);
+    mCtx.font = fs + 'px Share Tech Mono, monospace';
+
+    for (let i = 0; i < mDrops.length; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      mCtx.fillStyle = '#00ff41';
+      mCtx.fillText(char, i * fs, mDrops[i] * fs);
+      if (mDrops[i] * fs > miniCanvas.height && Math.random() > 0.975) mDrops[i] = 0;
+      mDrops[i] += 0.4;
+    }
+  }
+  setInterval(drawMini, 60);
+</script>
+</body>
+</html>

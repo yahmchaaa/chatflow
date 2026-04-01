@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow — Concept 2: Grid + Glow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: #03050d; color: #e8eef6; overflow-x: hidden; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-12px); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse-ring {
+      0%   { transform: scale(1); opacity: .6; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; } 50% { opacity: 0; }
+    }
+    @keyframes messageSlide {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes orbDrift1 {
+      0%   { transform: translate(0px, 0px) scale(1); }
+      33%  { transform: translate(40px, -30px) scale(1.08); }
+      66%  { transform: translate(-20px, 20px) scale(0.95); }
+      100% { transform: translate(0px, 0px) scale(1); }
+    }
+    @keyframes orbDrift2 {
+      0%   { transform: translate(0px, 0px) scale(1); }
+      33%  { transform: translate(-50px, 30px) scale(1.05); }
+      66%  { transform: translate(30px, -20px) scale(0.98); }
+      100% { transform: translate(0px, 0px) scale(1); }
+    }
+    @keyframes orbDrift3 {
+      0%   { transform: translate(0px, 0px); }
+      50%  { transform: translate(25px, -40px); }
+      100% { transform: translate(0px, 0px); }
+    }
+    @keyframes gridPulse {
+      0%, 100% { opacity: 0.35; }
+      50%       { opacity: 0.55; }
+    }
+    @keyframes scanLine {
+      0%   { transform: translateY(-100%); opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { transform: translateY(100vh); opacity: 0; }
+    }
+
+    /* ── STICKY HEADER ── */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 52px;
+      background: rgba(3,5,13,0.5);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(108,63,197,0.15);
+      transition: background .3s;
+    }
+    .nav.scrolled { background: rgba(3,5,13,0.92); }
+    .logo {
+      font-size: 22px; font-weight: 900; letter-spacing: -.02em;
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; align-items: center; gap: 8px; }
+    .nav-links a {
+      color: #94a3b8; text-decoration: none; font-size: 14px; font-weight: 500;
+      padding: 8px 14px; border-radius: 10px; transition: all .2s;
+    }
+    .nav-links a:hover { color: #e8eef6; background: rgba(255,255,255,0.06); }
+    .nav-cta {
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white !important; padding: 10px 22px !important;
+      border-radius: 999px !important; font-weight: 700 !important;
+      box-shadow: 0 0 20px rgba(108,63,197,0.45);
+      transition: all .2s !important;
+    }
+    .nav-cta:hover { box-shadow: 0 0 35px rgba(108,63,197,0.65) !important; transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 120px 24px 80px; overflow: hidden;
+    }
+
+    /* Grid Background */
+    .hero-grid {
+      position: absolute; inset: 0; z-index: 0;
+      background-color: #03050d;
+      background-image:
+        linear-gradient(rgba(108,63,197,0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(108,63,197,0.12) 1px, transparent 1px);
+      background-size: 60px 60px;
+      animation: gridPulse 6s ease-in-out infinite;
+    }
+    /* Perspective vanishing-point overlay to give depth */
+    .hero-grid::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: 
+        radial-gradient(ellipse 100% 60% at 50% 100%, #03050d 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 50% 0%, rgba(3,5,13,0.8) 0%, transparent 60%);
+    }
+
+    /* Scan line effect */
+    .hero-scanline {
+      position: absolute; left: 0; right: 0; height: 2px; z-index: 1;
+      background: linear-gradient(90deg, transparent, rgba(108,63,197,0.6), rgba(56,189,248,0.4), transparent);
+      animation: scanLine 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Floating Glow Orbs */
+    .orb {
+      position: absolute; border-radius: 50%; pointer-events: none; z-index: 1;
+      filter: blur(60px);
+    }
+    .orb-1 {
+      width: 600px; height: 600px;
+      top: -10%; left: 20%;
+      background: radial-gradient(circle, rgba(108,63,197,0.35) 0%, transparent 70%);
+      animation: orbDrift1 14s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 400px; height: 400px;
+      top: 40%; right: 5%;
+      background: radial-gradient(circle, rgba(56,189,248,0.2) 0%, transparent 70%);
+      animation: orbDrift2 18s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 300px; height: 300px;
+      bottom: 10%; left: 10%;
+      background: radial-gradient(circle, rgba(167,139,250,0.15) 0%, transparent 70%);
+      animation: orbDrift3 11s ease-in-out infinite;
+    }
+    .orb-4 {
+      width: 200px; height: 200px;
+      top: 20%; right: 30%;
+      background: radial-gradient(circle, rgba(56,189,248,0.12) 0%, transparent 70%);
+      animation: orbDrift1 9s 2s ease-in-out infinite;
+    }
+
+    /* Small accent dot grid nodes that glow */
+    .grid-nodes {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+    }
+    .grid-node {
+      position: absolute; width: 4px; height: 4px; border-radius: 50%;
+      background: rgba(108,63,197,0.7);
+      box-shadow: 0 0 8px rgba(108,63,197,0.9), 0 0 16px rgba(108,63,197,0.4);
+    }
+
+    .hero-inner {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; justify-content: center;
+      gap: 60px; max-width: 1200px; width: 100%;
+      flex-wrap: wrap;
+    }
+    .hero-text { flex: 1; min-width: 320px; max-width: 600px; animation: fadeInUp .8s ease both; }
+
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(108,63,197,0.12); border: 1px solid rgba(108,63,197,0.4);
+      color: #c4b5fd; font-size: 13px; font-weight: 600;
+      padding: 6px 16px; border-radius: 999px; margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(108,63,197,0.1);
+    }
+    .hero-pill-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+      position: relative;
+    }
+    .hero-pill-dot::after {
+      content: ''; position: absolute; inset: 0; border-radius: 50%;
+      background: #22c55e; animation: pulse-ring 1.5s ease-out infinite;
+    }
+    .hero h1 {
+      font-size: 64px; font-weight: 900; letter-spacing: -.04em; line-height: 1.05;
+      margin-bottom: 22px;
+    }
+    .hero h1 .grad {
+      background: linear-gradient(135deg, #a78bfa 0%, #38bdf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: 19px; color: #94a3b8; line-height: 1.7; margin-bottom: 36px; max-width: 500px;
+    }
+    .btn-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; padding: 16px 32px; border-radius: 999px;
+      font-size: 16px; font-weight: 700; text-decoration: none; border: none; cursor: pointer;
+      box-shadow: 0 4px 24px rgba(108,63,197,0.5), 0 0 0 1px rgba(108,63,197,0.3);
+      transition: all .25s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(108,63,197,0.65), 0 0 0 1px rgba(108,63,197,0.5); }
+    .btn-outline {
+      background: rgba(255,255,255,0.03); color: #e8eef6;
+      padding: 16px 32px; border-radius: 999px;
+      font-size: 16px; font-weight: 600;
+      border: 1px solid rgba(108,63,197,0.25); text-decoration: none; cursor: pointer;
+      transition: all .25s; display: inline-flex; align-items: center; gap: 8px;
+      backdrop-filter: blur(10px);
+    }
+    .btn-outline:hover { background: rgba(108,63,197,0.1); border-color: rgba(108,63,197,0.5); }
+    .hero-stats { display: flex; gap: 32px; margin-top: 44px; flex-wrap: wrap; }
+    .hero-stat-val { font-size: 26px; font-weight: 800; color: #e8eef6; }
+    .hero-stat-label { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+    /* ── FLOATING WIDGET MOCKUP ── */
+    .widget-mockup {
+      flex-shrink: 0; width: 320px;
+      animation: float 4s ease-in-out infinite, fadeInUp .8s .3s ease both;
+    }
+    .wm-card {
+      background: rgba(8,12,28,0.92);
+      border: 1px solid rgba(108,63,197,0.4);
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,63,197,0.15), 0 0 60px rgba(108,63,197,0.1);
+      backdrop-filter: blur(20px);
+    }
+    .wm-header {
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      padding: 16px 18px; display: flex; align-items: center; gap: 12px;
+    }
+    .wm-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .wm-header-info { flex: 1; }
+    .wm-name { font-weight: 700; font-size: 14px; color: white; }
+    .wm-status { font-size: 11px; color: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 5px; }
+    .wm-status-dot { width: 6px; height: 6px; background: #22c55e; border-radius: 50%; }
+    .wm-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 220px; }
+    .wm-msg-bot {
+      background: rgba(108,63,197,0.15); border: 1px solid rgba(108,63,197,0.25);
+      border-radius: 14px 14px 14px 4px; padding: 10px 14px;
+      font-size: 13px; color: #c4b5fd; max-width: 85%;
+      animation: messageSlide .4s ease both;
+    }
+    .wm-msg-bot:nth-child(2) { animation-delay: .8s; opacity: 0; animation-fill-mode: forwards; }
+    .wm-msg-user {
+      background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.2);
+      border-radius: 14px 14px 4px 14px; padding: 10px 14px;
+      font-size: 13px; color: #7dd3fc; max-width: 80%; align-self: flex-end;
+      animation: messageSlide .4s 1.4s ease both; opacity: 0; animation-fill-mode: forwards;
+    }
+    .wm-msg-bot.third { animation-delay: 2s; opacity: 0; animation-fill-mode: forwards; }
+    .wm-typing {
+      display: flex; align-items: center; gap: 4px; padding: 10px 14px;
+      background: rgba(108,63,197,0.1); border-radius: 14px 14px 14px 4px;
+      width: fit-content;
+      animation: messageSlide .4s 1.8s ease both; opacity: 0; animation-fill-mode: forwards;
+    }
+    .wm-dot { width: 6px; height: 6px; border-radius: 50%; background: #8b5cf6; }
+    .wm-dot:nth-child(1) { animation: blink .9s .0s infinite; }
+    .wm-dot:nth-child(2) { animation: blink .9s .2s infinite; }
+    .wm-dot:nth-child(3) { animation: blink .9s .4s infinite; }
+    .wm-footer {
+      padding: 12px 16px; border-top: 1px solid rgba(108,63,197,0.15);
+      display: flex; gap: 10px; align-items: center;
+    }
+    .wm-input {
+      flex: 1; background: rgba(255,255,255,0.04); border: 1px solid rgba(108,63,197,0.2);
+      border-radius: 10px; padding: 9px 12px; font-size: 12px; color: #64748b;
+    }
+    .wm-send {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+      box-shadow: 0 0 12px rgba(108,63,197,0.5);
+    }
+
+    /* ── SECTION SHARED ── */
+    .section-wrap { padding: 100px 48px; max-width: 1200px; margin: 0 auto; }
+    .section-label {
+      text-align: center; color: #8b5cf6; font-weight: 700;
+      font-size: 12px; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 14px;
+    }
+    .section-title {
+      text-align: center; font-size: 44px; font-weight: 900;
+      letter-spacing: -.03em; line-height: 1.1; margin-bottom: 16px;
+    }
+    .section-sub {
+      text-align: center; color: #64748b; font-size: 17px;
+      max-width: 520px; margin: 0 auto 60px; line-height: 1.6;
+    }
+
+    /* ── FEATURES ── */
+    .features-section {
+      background: linear-gradient(180deg, #03050d 0%, #060a18 100%);
+      border-top: 1px solid rgba(108,63,197,0.1);
+    }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .feat {
+      background: rgba(8,12,28,0.8);
+      border: 1px solid rgba(108,63,197,0.15);
+      border-radius: 22px; padding: 30px;
+      transition: all .3s; position: relative; overflow: hidden;
+    }
+    .feat::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(108,63,197,0.08), transparent);
+      opacity: 0; transition: opacity .3s;
+    }
+    .feat:hover { border-color: rgba(108,63,197,0.5); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 30px rgba(108,63,197,0.1); }
+    .feat:hover::before { opacity: 1; }
+    .feat-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: rgba(108,63,197,0.12); border: 1px solid rgba(108,63,197,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin-bottom: 18px;
+      box-shadow: 0 0 20px rgba(108,63,197,0.15);
+    }
+    .feat h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+    .feat p { color: #64748b; line-height: 1.65; font-size: 14px; }
+
+    /* ── HOW IT WORKS ── */
+    .how-section {
+      background: rgba(108,63,197,0.03);
+      border-top: 1px solid rgba(108,63,197,0.12);
+      border-bottom: 1px solid rgba(108,63,197,0.12);
+    }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; }
+    .step { padding: 40px; position: relative; text-align: center; }
+    .step:not(:last-child)::after {
+      content: '→'; position: absolute; right: -12px; top: 50%;
+      transform: translateY(-50%); font-size: 24px; color: rgba(108,63,197,0.4);
+    }
+    .step-num {
+      width: 60px; height: 60px; border-radius: 50%;
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; font-size: 22px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 0 30px rgba(108,63,197,0.5), 0 0 60px rgba(108,63,197,0.2);
+    }
+    .step-title { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+    .step-desc { color: #64748b; font-size: 14px; line-height: 1.6; }
+
+    /* ── TESTIMONIALS ── */
+    .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+    .testimonial {
+      background: rgba(8,12,28,0.8); border: 1px solid rgba(108,63,197,0.15);
+      border-radius: 22px; padding: 28px; position: relative;
+    }
+    .testimonial::before {
+      content: '"'; position: absolute; top: 16px; right: 24px;
+      font-size: 72px; color: rgba(108,63,197,0.2); font-family: Georgia, serif;
+      line-height: 1;
+    }
+    .stars { color: #f59e0b; font-size: 15px; margin-bottom: 14px; letter-spacing: 2px; }
+    .testimonial-text { color: #cbd5e1; font-size: 15px; line-height: 1.7; margin-bottom: 22px; }
+    .testimonial-author { display: flex; align-items: center; gap: 14px; }
+    .author-avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: linear-gradient(135deg, #6c3fc5, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: white; flex-shrink: 0;
+    }
+    .author-name { font-weight: 700; font-size: 14px; }
+    .author-biz { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+    /* ── PRICING ── */
+    .pricing-section { background: #03050d; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; max-width: 1000px; margin: 0 auto; }
+    .plan {
+      background: rgba(8,12,28,0.9); border: 1px solid rgba(108,63,197,0.15);
+      border-radius: 24px; padding: 32px; display: flex; flex-direction: column;
+      transition: all .3s;
+    }
+    .plan.featured {
+      border-color: #6c3fc5;
+      background: rgba(108,63,197,0.08);
+      box-shadow: 0 0 0 1px rgba(108,63,197,0.4), 0 24px 60px rgba(108,63,197,0.2), 0 0 80px rgba(108,63,197,0.08);
+      position: relative; transform: scale(1.02);
+    }
+    .plan-popular {
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; padding: 5px 16px; border-radius: 999px;
+      white-space: nowrap; box-shadow: 0 0 20px rgba(108,63,197,0.5);
+    }
+    .plan-name { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #8b5cf6; margin-bottom: 12px; }
+    .plan-price { font-size: 52px; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+    .plan-price span { font-size: 18px; color: #64748b; font-weight: 400; }
+    .plan-desc { color: #64748b; font-size: 14px; margin: 10px 0 24px; }
+    .plan-divider { border: none; border-top: 1px solid rgba(108,63,197,0.12); margin-bottom: 22px; }
+    .plan-features { list-style: none; display: flex; flex-direction: column; gap: 10px; flex: 1; margin-bottom: 28px; }
+    .plan-features li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #cbd5e1; }
+    .plan-features li::before { content: '✓'; color: #22c55e; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── CTA BANNER ── */
+    .cta-banner {
+      margin: 60px 48px;
+      background: linear-gradient(135deg, #3b1d8a, #6c3fc5 50%, #1d4ed8);
+      border-radius: 28px; padding: 70px 48px; text-align: center;
+      position: relative; overflow: hidden;
+      border: 1px solid rgba(108,63,197,0.4);
+      box-shadow: 0 0 80px rgba(108,63,197,0.2);
+    }
+    .cta-banner::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at top, rgba(255,255,255,0.1), transparent 60%);
+    }
+    /* Grid overlay on CTA */
+    .cta-banner::after {
+      content: ''; position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      border-radius: 28px;
+    }
+    .cta-banner h2 { font-size: 42px; font-weight: 900; margin-bottom: 16px; position: relative; z-index: 1; letter-spacing: -.03em; }
+    .cta-banner p { color: rgba(255,255,255,0.75); font-size: 18px; margin-bottom: 36px; position: relative; z-index: 1; }
+    .cta-banner .btn-white {
+      background: white; color: #3b1d8a; padding: 16px 36px;
+      border-radius: 999px; font-size: 17px; font-weight: 800;
+      text-decoration: none; display: inline-block; position: relative; z-index: 1;
+      transition: all .25s; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .cta-banner .btn-white:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid rgba(108,63,197,0.12);
+      padding: 60px 48px 40px;
+      background: #03050d;
+    }
+    .footer-inner { max-width: 1200px; margin: 0 auto; }
+    .footer-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; flex-wrap: wrap; margin-bottom: 48px; }
+    .footer-brand .logo { font-size: 22px; font-weight: 900; background: linear-gradient(135deg, #a78bfa, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 12px; }
+    .footer-brand p { color: #475569; font-size: 14px; max-width: 240px; line-height: 1.6; }
+    .footer-links h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #64748b; margin-bottom: 16px; }
+    .footer-links a { display: block; color: #475569; text-decoration: none; font-size: 14px; margin-bottom: 10px; transition: color .2s; }
+    .footer-links a:hover { color: #c4b5fd; }
+    .footer-bottom { border-top: 1px solid rgba(255,255,255,0.05); padding-top: 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .footer-bottom p { color: #334155; font-size: 13px; }
+
+    /* Concept badge */
+    .concept-badge {
+      position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+      background: rgba(108,63,197,0.9); color: white;
+      padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; letter-spacing: .05em;
+      border: 1px solid rgba(108,63,197,0.5);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(108,63,197,0.4);
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .hero { padding: 100px 24px 60px; }
+      .hero h1 { font-size: 44px; }
+      .hero-inner { flex-direction: column; text-align: center; }
+      .hero-text { max-width: 100%; }
+      .hero p { margin: 0 auto 32px; }
+      .btn-row { justify-content: center; }
+      .hero-stats { justify-content: center; }
+      .widget-mockup { width: 280px; }
+      .section-wrap { padding: 70px 24px; }
+      .section-title { font-size: 34px; }
+      .step::after { display: none; }
+      .nav { padding: 16px 24px; }
+      .cta-banner { margin: 40px 24px; padding: 50px 28px; }
+      .cta-banner h2 { font-size: 30px; }
+      footer { padding: 48px 24px 32px; }
+      .plan.featured { transform: scale(1); }
+    }
+    @media (max-width: 640px) {
+      .nav-links a:not(.nav-cta):not(:last-of-type) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Concept Badge -->
+<div class="concept-badge">⚡ Concept 2: Grid + Glow</div>
+
+<!-- ── STICKY HEADER ── -->
+<nav class="nav" id="mainNav">
+  <div class="logo">ChatFlow</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="/dashboard.html">Login</a>
+    <a href="/register.html" class="nav-cta">Get Started Free →</a>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero" id="hero">
+  <!-- Grid Background -->
+  <div class="hero-grid"></div>
+  <!-- Scan Line -->
+  <div class="hero-scanline"></div>
+  <!-- Glow Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+  <!-- Grid Nodes -->
+  <div class="grid-nodes" id="gridNodes"></div>
+
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-pill">
+        <div class="hero-pill-dot"></div>
+        AI-Powered · Live on 500+ Websites
+      </div>
+      <h1>Your Business <span class="grad">Never Sleeps</span> Anymore.</h1>
+      <p>ChatFlow puts an AI assistant on your website that captures leads, answers questions, and books appointments — 24/7, even when you're closed.</p>
+      <div class="btn-row">
+        <a href="/register.html" class="btn-primary">Start Free Trial →</a>
+        <a href="#how-it-works" class="btn-outline">See How It Works</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-val">3,200+</div>
+          <div class="hero-stat-label">Leads captured</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val">98%</div>
+          <div class="hero-stat-label">Response rate</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val">60 sec</div>
+          <div class="hero-stat-label">Setup time</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING WIDGET MOCKUP -->
+    <div class="widget-mockup">
+      <div class="wm-card">
+        <div class="wm-header">
+          <div class="wm-avatar">✨</div>
+          <div class="wm-header-info">
+            <div class="wm-name">Champs Barbershop</div>
+            <div class="wm-status"><div class="wm-status-dot"></div> Online now</div>
+          </div>
+        </div>
+        <div class="wm-body">
+          <div class="wm-msg-bot">Hey! 👋 Welcome to Champs Barbershop. How can I help you today?</div>
+          <div class="wm-msg-bot">We're open Mon–Sat 9am–7pm. Want to book a cut?</div>
+          <div class="wm-msg-user">Yes! What's the earliest slot tomorrow?</div>
+          <div class="wm-msg-bot third">We have 10am and 2pm available tomorrow. Want me to grab your name and email to hold a spot? 🗓️</div>
+          <div class="wm-typing">
+            <div class="wm-dot"></div>
+            <div class="wm-dot"></div>
+            <div class="wm-dot"></div>
+          </div>
+        </div>
+        <div class="wm-footer">
+          <div class="wm-input">Type a message...</div>
+          <div class="wm-send">→</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="features-section" id="features">
+  <div class="section-wrap">
+    <div class="section-label">Features</div>
+    <div class="section-title">Everything your business needs</div>
+    <div class="section-sub">One widget. Infinite possibilities. Built for real local businesses.</div>
+    <div class="feat-grid">
+      <div class="feat">
+        <div class="feat-icon">🤖</div>
+        <h3>AI-Powered Answers</h3>
+        <p>Trained on your business info — hours, services, pricing, FAQs. Answers customer questions instantly like your best employee.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📧</div>
+        <h3>Lead Capture</h3>
+        <p>Collects visitor names and emails before they bounce. Every lead lands directly in your dashboard, ready to follow up.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">⚡</div>
+        <h3>60-Second Install</h3>
+        <p>Paste one line of code on your website and you're live. Works on WordPress, Wix, Squarespace, or any custom site.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🎨</div>
+        <h3>Your Branding</h3>
+        <p>Custom colors, your business name, your greeting message. Looks like it was built just for you — because it was.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📊</div>
+        <h3>Full Analytics</h3>
+        <p>See every conversation, every lead, busiest days, and most asked questions. Real business intelligence at a glance.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🌙</div>
+        <h3>Always On</h3>
+        <p>While you sleep, ChatFlow is working. Capture leads at 2am. Answer questions on weekends. Never miss a customer again.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ── -->
+<section class="how-section" id="how-it-works">
+  <div class="section-wrap">
+    <div class="section-label">How It Works</div>
+    <div class="section-title">Up and running in minutes</div>
+    <div class="section-sub">No developers, no complicated setup. Just results.</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Sign Up</div>
+        <div class="step-desc">Create your account, choose a plan, and tell us about your business in 2 minutes flat.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">Install Widget</div>
+        <div class="step-desc">Copy your unique embed code and paste it into your website. One snippet. Done.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Get Leads</div>
+        <div class="step-desc">Watch leads, conversations, and bookings roll in — 24/7, even while you sleep.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SOCIAL PROOF ── -->
+<section id="testimonials">
+  <div class="section-wrap">
+    <div class="section-label">Testimonials</div>
+    <div class="section-title">Real businesses. Real results.</div>
+    <div class="section-sub">Join hundreds of local businesses capturing leads around the clock.</div>
+    <div class="testimonials-grid">
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="testimonial-text">"I was skeptical at first, but ChatFlow captured 14 new patient inquiries in our first week. My front desk used to miss calls — now the widget handles everything after hours. It paid for itself in one booking."</div>
+        <div class="testimonial-author">
+          <div class="author-avatar">MR</div>
+          <div>
+            <div class="author-name">Dr. Marcus Rivera</div>
+            <div class="author-biz">Rivera Family Dental · Miami, FL</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="testimonial-text">"I run a general contracting company and used to lose leads every night when I couldn't answer the phone. ChatFlow captures every inquiry, qualifies them, and I wake up to a list of hot leads every morning. Game changer."</div>
+        <div class="testimonial-author">
+          <div class="author-avatar">TW</div>
+          <div>
+            <div class="author-name">Tyler Walsh</div>
+            <div class="author-biz">Walsh General Contracting · Austin, TX</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="testimonial-text">"My salon books out 3 weeks in advance now. The AI handles all the 'What's your availability?' messages so I can focus on my clients. Setup was honestly 5 minutes. I keep telling other salon owners about it."</div>
+        <div class="testimonial-author">
+          <div class="author-avatar">JA</div>
+          <div>
+            <div class="author-name">Jasmine Alvarado</div>
+            <div class="author-biz">Luxe Hair Studio · Atlanta, GA</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PRICING ── -->
+<section class="pricing-section" id="pricing">
+  <div class="section-wrap">
+    <div class="section-label">Pricing</div>
+    <div class="section-title">Simple, honest pricing</div>
+    <div class="section-sub">30-day free trial. No credit card required. Cancel anytime.</div>
+    <div class="pricing-grid">
+      <div class="plan">
+        <div class="plan-name">Starter</div>
+        <div class="plan-price">$79<span>/mo</span></div>
+        <div class="plan-desc">Perfect for getting started</div>
+        <hr class="plan-divider"/>
+        <ul class="plan-features">
+          <li>1 website widget</li>
+          <li>AI chat assistant</li>
+          <li>Lead capture dashboard</li>
+          <li>Basic analytics</li>
+          <li>Email support</li>
+        </ul>
+        <a href="/register.html" class="btn-primary" style="text-align:center;justify-content:center">Get Started Free →</a>
+      </div>
+      <div class="plan featured">
+        <div class="plan-popular">⭐ Most Popular</div>
+        <div class="plan-name">Growth</div>
+        <div class="plan-price">$149<span>/mo</span></div>
+        <div class="plan-desc">For growing businesses</div>
+        <hr class="plan-divider"/>
+        <ul class="plan-features">
+          <li>Custom branding &amp; colors</li>
+          <li>Full lead dashboard</li>
+          <li>Conversation history</li>
+          <li>Priority support</li>
+          <li>Weekly email reports</li>
+          <li>3 widgets</li>
+        </ul>
+        <a href="/register.html" class="btn-primary" style="text-align:center;justify-content:center">Get Started Free →</a>
+      </div>
+      <div class="plan">
+        <div class="plan-name">Premium</div>
+        <div class="plan-price">$299<span>/mo</span></div>
+        <div class="plan-desc">Full power, full control</div>
+        <hr class="plan-divider"/>
+        <ul class="plan-features">
+          <li>Everything in Growth</li>
+          <li>Custom AI training</li>
+          <li>Appointment booking</li>
+          <li>Phone &amp; email support</li>
+          <li>White-label option</li>
+          <li>Unlimited widgets</li>
+        </ul>
+        <a href="/register.html" class="btn-primary" style="text-align:center;justify-content:center">Get Started Free →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA BANNER ── -->
+<div class="cta-banner">
+  <h2>Ready to never miss a customer again?</h2>
+  <p>Join hundreds of local businesses capturing leads around the clock with ChatFlow.</p>
+  <a href="/register.html" class="btn-white">Start Your Free Trial — No Card Needed →</a>
+</div>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo">ChatFlow</div>
+        <p>AI live support for local businesses. Never miss a customer again.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#testimonials">Testimonials</a>
+      </div>
+      <div class="footer-links">
+        <h4>Account</h4>
+        <a href="/dashboard.html">Login</a>
+        <a href="/register.html">Get Started</a>
+        <a href="/settings.html">Settings</a>
+      </div>
+      <div class="footer-links">
+        <h4>Company</h4>
+        <a href="#">About</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 ChatFlow · AI Live Support for Local Businesses</p>
+      <p>Built with 🎩 by Alfred</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Sticky nav
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 40);
+  });
+
+  // Generate glowing grid nodes at intersections
+  const container = document.getElementById('gridNodes');
+  const gridSize = 60;
+  const cols = Math.ceil(window.innerWidth / gridSize) + 1;
+  const rows = Math.ceil(window.innerHeight / gridSize) + 1;
+  // Only render a subset for performance - every other intersection
+  for (let r = 0; r < rows; r += 2) {
+    for (let c = 0; c < cols; c += 2) {
+      // Skip most, only show some nodes
+      if (Math.random() > 0.25) continue;
+      const node = document.createElement('div');
+      node.className = 'grid-node';
+      node.style.left = (c * gridSize - 2) + 'px';
+      node.style.top = (r * gridSize - 2) + 'px';
+      const alpha = 0.3 + Math.random() * 0.7;
+      node.style.opacity = alpha;
+      node.style.animationDelay = (Math.random() * 4) + 's';
+      container.appendChild(node);
+    }
+  }
+</script>
+</body>
+</html>

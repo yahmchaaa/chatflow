@@ -1,0 +1,263 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow â€” Get Started</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #05080f; color: #e8eef6; min-height: 100vh; display: flex; }
+
+    /* â”€â”€ LEFT PANEL â”€â”€ */
+    .left-panel {
+      width: 45%; min-height: 100vh; flex-shrink: 0;
+      background: linear-gradient(160deg, #0d0520 0%, #0a1428 60%, #05080f 100%);
+      border-right: 1px solid rgba(108,63,197,0.15);
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 60px 56px; position: relative; overflow: hidden;
+    }
+    .left-panel::before {
+      content: ''; position: absolute;
+      top: -100px; right: -100px; width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(108,63,197,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .left-panel::after {
+      content: ''; position: absolute;
+      bottom: -60px; left: -60px; width: 300px; height: 300px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(56,189,248,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .panel-logo {
+      font-size: 22px; font-weight: 900; letter-spacing: -.02em;
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 52px; position: relative; z-index: 1;
+    }
+    .panel-headline {
+      font-size: 36px; font-weight: 900; letter-spacing: -.03em;
+      line-height: 1.15; margin-bottom: 20px; position: relative; z-index: 1;
+    }
+    .panel-headline span {
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .panel-sub {
+      color: #64748b; font-size: 15px; line-height: 1.7;
+      margin-bottom: 40px; position: relative; z-index: 1;
+    }
+    .benefits { display: flex; flex-direction: column; gap: 16px; margin-bottom: 48px; position: relative; z-index: 1; }
+    .benefit { display: flex; align-items: flex-start; gap: 14px; }
+    .benefit-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: rgba(108,63,197,0.18); border: 1px solid rgba(108,63,197,0.3);
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .benefit-text h4 { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .benefit-text p  { font-size: 12px; color: #64748b; line-height: 1.5; }
+    .panel-quote {
+      background: rgba(108,63,197,0.08); border: 1px solid rgba(108,63,197,0.2);
+      border-left: 3px solid #6c3fc5; border-radius: 0 14px 14px 0;
+      padding: 18px 20px; position: relative; z-index: 1;
+    }
+    .panel-quote p { font-size: 14px; color: #c4b5fd; font-style: italic; line-height: 1.6; margin-bottom: 10px; }
+    .panel-quote-author { font-size: 12px; color: #64748b; font-weight: 600; }
+
+    /* â”€â”€ RIGHT PANEL / FORM â”€â”€ */
+    .right-panel {
+      flex: 1; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 60px 52px; overflow-y: auto;
+    }
+    .form-wrap { width: 100%; max-width: 460px; }
+    .form-title { font-size: 28px; font-weight: 900; letter-spacing: -.02em; margin-bottom: 6px; }
+    .form-sub { color: #64748b; font-size: 14px; margin-bottom: 32px; }
+
+    /* â”€â”€ PLAN CARDS â”€â”€ */
+    .plan-section { margin-bottom: 28px; }
+    .plan-section-label { font-size: 13px; color: #94a3b8; font-weight: 600; margin-bottom: 12px; }
+    .plan-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .plan-card {
+      border: 2px solid rgba(148,163,184,0.12); border-radius: 16px;
+      padding: 16px 12px; text-align: center; cursor: pointer;
+      background: rgba(13,18,32,0.7); transition: all .2s; position: relative;
+    }
+    .plan-card:hover { border-color: rgba(108,63,197,0.5); }
+    .plan-card.selected {
+      border-color: #6c3fc5; background: rgba(108,63,197,0.12);
+      box-shadow: 0 0 0 1px rgba(108,63,197,0.3);
+    }
+    .plan-card-popular {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; font-size: 9px; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; padding: 3px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .plan-card-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #8b5cf6; margin-bottom: 8px; }
+    .plan-card-price { font-size: 24px; font-weight: 900; color: #e8eef6; }
+    .plan-card-price span { font-size: 12px; color: #64748b; font-weight: 400; }
+    .plan-card-feat { font-size: 11px; color: #475569; margin-top: 6px; line-height: 1.4; }
+
+    /* â”€â”€ FORM FIELDS â”€â”€ */
+    .msg { padding: 12px 14px; border-radius: 10px; text-align: center; font-size: 14px; margin-bottom: 16px; display: none; }
+    .msg.error   { background: rgba(239,68,68,.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+    .msg.success { background: rgba(34,197,94,.12);  color: #86efac;  border: 1px solid rgba(34,197,94,0.2); }
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; color: #94a3b8; font-weight: 600; margin-bottom: 6px; }
+    input {
+      width: 100%; padding: 13px 16px;
+      background: rgba(13,18,32,0.9); border: 1.5px solid rgba(148,163,184,0.15);
+      border-radius: 12px; color: #e8eef6; font-size: 14px; outline: none; font-family: inherit;
+      transition: border .2s;
+    }
+    input:focus { border-color: #6c3fc5; }
+    .form-divider { border: none; border-top: 1px solid rgba(255,255,255,0.06); margin: 24px 0; }
+    .submit-btn {
+      width: 100%; padding: 15px; background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; border: none; border-radius: 14px; font-size: 16px; font-weight: 800;
+      cursor: pointer; transition: all .25s; box-shadow: 0 4px 20px rgba(108,63,197,0.35);
+      margin-top: 8px;
+    }
+    .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(108,63,197,0.5); }
+    .form-note { font-size: 12px; color: #334155; text-align: center; margin-top: 12px; }
+    .form-link { text-align: center; margin-top: 20px; font-size: 14px; color: #475569; }
+    .form-link a { color: #8b5cf6; text-decoration: none; font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .left-panel { display: none; }
+      .right-panel { padding: 48px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- â”€â”€ LEFT PANEL â”€â”€ -->
+<div class="left-panel">
+  <div class="panel-logo">ChatFlow</div>
+  <div class="panel-headline">Never miss another <span>customer</span> again.</div>
+  <div class="panel-sub">ChatFlow puts a 24/7 AI assistant on your website that captures leads while you focus on running your business.</div>
+  <div class="benefits">
+    <div class="benefit">
+      <div class="benefit-icon">âš¡</div>
+      <div class="benefit-text">
+        <h4>Live in 60 seconds</h4>
+        <p>One line of code. Paste it anywhere. That's it.</p>
+      </div>
+    </div>
+    <div class="benefit">
+      <div class="benefit-icon">ðŸ¤–</div>
+      <div class="benefit-text">
+        <h4>AI trained on your business</h4>
+        <p>Answers questions, captures leads, books appointments â€” automatically.</p>
+      </div>
+    </div>
+    <div class="benefit">
+      <div class="benefit-icon">ðŸ“Š</div>
+      <div class="benefit-text">
+        <h4>Every lead in your dashboard</h4>
+        <p>See names, emails, conversations, and analytics in real time.</p>
+      </div>
+    </div>
+    <div class="benefit">
+      <div class="benefit-icon">ðŸŒ™</div>
+      <div class="benefit-text">
+        <h4>24/7 â€” even when you're closed</h4>
+        <p>Capture leads at 2am. Answer questions on holidays. Always on.</p>
+      </div>
+    </div>
+  </div>
+  <div class="panel-quote">
+    <p>"ChatFlow captured 14 new patient inquiries in our first week. It paid for itself with one booking."</p>
+    <div class="panel-quote-author">â€” Dr. Marcus Rivera, Rivera Family Dental</div>
+  </div>
+</div>
+
+<!-- â”€â”€ RIGHT PANEL â”€â”€ -->
+<div class="right-panel">
+  <div class="form-wrap">
+    <div class="form-title">Create your account</div>
+    <div class="form-sub">Start your free 30-day trial. No credit card required.</div>
+
+    <div id="msg" class="msg"></div>
+
+    <!-- PLAN PICKER -->
+    <div class="plan-section">
+      <div class="plan-section-label">Choose your plan:</div>
+      <div class="plan-cards">
+        <div class="plan-card selected" id="plan-starter" onclick="selectPlan('starter')">
+          <div class="plan-card-name">Starter</div>
+          <div class="plan-card-price">$30<span>/mo</span></div>
+          <div class="plan-card-feat">1 widget Â· 500 chats/mo</div>
+        </div>
+        <div class="plan-card" id="plan-growth" onclick="selectPlan('growth')" style="position:relative">
+          <div class="plan-card-popular">Popular</div>
+          <div class="plan-card-name">Growth</div>
+          <div class="plan-card-price">$59<span>/mo</span></div>
+          <div class="plan-card-feat">3 widgets Â· 2,000 chats</div>
+        </div>
+        <div class="plan-card" id="plan-premium" onclick="selectPlan('premium')">
+          <div class="plan-card-name">Premium</div>
+          <div class="plan-card-price">$99<span>/mo</span></div>
+          <div class="plan-card-feat">Unlimited Â· Priority AI</div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="form-divider"/>
+
+    <div class="field"><label>Your Name</label><input id="name" placeholder="Drew Lawson"/></div>
+    <div class="field"><label>Business Name</label><input id="bizname" placeholder="Champs Barbershop"/></div>
+    <div class="field"><label>Email Address</label><input id="email" type="email" placeholder="you@business.com"/></div>
+    <div class="field"><label>Password</label><input id="password" type="password" placeholder="Choose a strong password"/></div>
+
+    <button class="submit-btn" onclick="register()">Create Account &amp; Start Free Trial â†’</button>
+    <div class="form-note">ðŸ’³ Billing via PayPal â€” set up after account creation. Cancel anytime.</div>
+    <div class="form-link">Already have an account? <a href="/dashboard.html">Sign in</a></div>
+  </div>
+</div>
+
+<script>
+let selectedPlan = 'starter';
+function selectPlan(p) {
+  selectedPlan = p;
+  document.querySelectorAll('.plan-card').forEach(el => el.classList.remove('selected'));
+  document.getElementById('plan-' + p).classList.add('selected');
+}
+async function register() {
+  const msg = document.getElementById('msg');
+  const body = {
+    name:         document.getElementById('name').value,
+    businessName: document.getElementById('bizname').value,
+    email:        document.getElementById('email').value,
+    password:     document.getElementById('password').value,
+    plan:         selectedPlan
+  };
+  if (!body.businessName || !body.email || !body.password) {
+    msg.style.display = 'block'; msg.className = 'msg error';
+    msg.textContent = 'Please fill in all required fields.'; return;
+  }
+  try {
+    const r = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if (d.error) { msg.style.display = 'block'; msg.className = 'msg error'; msg.textContent = d.error; return; }
+    localStorage.setItem('chatflow_token',   d.token);
+    localStorage.setItem('chatflow_bizid',   d.businessId);
+    localStorage.setItem('chatflow_bizname', d.businessName);
+    localStorage.setItem('chatflow_plan',    d.plan);
+    window.location = '/dashboard.html';
+  } catch {
+    msg.style.display = 'block'; msg.className = 'msg error';
+    msg.textContent = 'Server error. Please try again.';
+  }
+}
+document.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') register(); }));
+</script>
+</body>
+</html>
+

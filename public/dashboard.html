@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ChatFlow — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #05080f; color: #e8eef6; min-height: 100vh; display: flex; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 240px; min-height: 100vh; flex-shrink: 0;
+      background: rgba(10,14,26,0.97);
+      border-right: 1px solid rgba(255,255,255,0.06);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 200;
+    }
+    .sidebar-logo {
+      padding: 28px 24px 24px;
+      font-size: 20px; font-weight: 900; letter-spacing: -.02em;
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .sidebar-nav { padding: 16px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px; border-radius: 12px;
+      color: #64748b; font-size: 14px; font-weight: 500;
+      cursor: pointer; border: none; background: none; width: 100%; text-align: left;
+      transition: all .18s; text-decoration: none;
+    }
+    .nav-item:hover { color: #e8eef6; background: rgba(255,255,255,0.05); }
+    .nav-item.active { color: #c4b5fd; background: rgba(108,63,197,0.18); font-weight: 600; }
+    .nav-item.active .nav-icon { color: #8b5cf6; }
+    .nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+    .nav-spacer { flex: 1; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.05); }
+    .logout-btn {
+      display: flex; align-items: center; gap: 10px;
+      color: #475569; font-size: 13px; font-weight: 500;
+      cursor: pointer; background: none; border: none; padding: 10px 14px;
+      border-radius: 10px; width: 100%; transition: all .18s;
+    }
+    .logout-btn:hover { color: #e8eef6; background: rgba(255,255,255,0.04); }
+
+    /* ── MAIN AREA ── */
+    .main { margin-left: 240px; flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 32px; background: rgba(10,14,26,0.8);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      backdrop-filter: blur(16px); position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-title { font-size: 16px; font-weight: 700; color: #e8eef6; }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .biz-name { font-size: 13px; color: #64748b; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #6c3fc5, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: white; flex-shrink: 0;
+    }
+
+    /* ── PAGES ── */
+    .page { display: none; padding: 32px; }
+    .page.active { display: block; }
+    .page-header { margin-bottom: 28px; }
+    .page-title { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+    .page-sub { color: #475569; font-size: 14px; margin-top: 4px; }
+
+    /* ── STAT CARDS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: rgba(13,18,32,0.9);
+      border-radius: 20px; padding: 22px;
+      position: relative; overflow: hidden;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; inset: 0; border-radius: 20px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(108,63,197,0.4), rgba(56,189,248,0.15), transparent);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      pointer-events: none;
+    }
+    .stat-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; margin-bottom: 14px;
+    }
+    .stat-icon.purple { background: rgba(108,63,197,0.18); }
+    .stat-icon.blue   { background: rgba(56,189,248,0.12); }
+    .stat-icon.green  { background: rgba(34,197,94,0.12); }
+    .stat-icon.yellow { background: rgba(234,179,8,0.12); }
+    .stat-label { font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+    .stat-val { font-size: 36px; font-weight: 900; letter-spacing: -.03em; margin: 6px 0 4px; }
+    .stat-sub { font-size: 12px; color: #475569; }
+
+    /* ── CARD ── */
+    .card {
+      background: rgba(13,18,32,0.9); border: 1px solid rgba(148,163,184,0.08);
+      border-radius: 20px; padding: 24px; margin-bottom: 20px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .card-title { font-size: 15px; font-weight: 700; }
+
+    /* ── CHART ── */
+    .chart-bars { display: flex; align-items: flex-end; gap: 8px; height: 100px; }
+    .bar {
+      flex: 1; border-radius: 6px 6px 0 0; min-height: 4px;
+      background: linear-gradient(to top, #6c3fc5, #38bdf8);
+      transition: all .4s; position: relative; cursor: pointer;
+    }
+    .bar:hover { opacity: .85; }
+    .bar:hover::after {
+      content: attr(data-val); position: absolute; top: -26px; left: 50%;
+      transform: translateX(-50%); font-size: 11px; font-weight: 700;
+      color: #c4b5fd; white-space: nowrap;
+      background: rgba(13,18,32,0.95); padding: 3px 8px; border-radius: 6px;
+    }
+    .bar-labels { display: flex; gap: 8px; margin-top: 8px; }
+    .bar-label { flex: 1; text-align: center; font-size: 10px; color: #475569; }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+    /* ── LEADS TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 10px 14px; color: #475569; font-weight: 600;
+      font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .lead-name { font-weight: 600; }
+    .lead-email { color: #64748b; }
+    .lead-date { color: #475569; font-size: 12px; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center; padding: 48px 24px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .empty-icon { font-size: 40px; opacity: .4; }
+    .empty-title { font-size: 15px; font-weight: 600; color: #475569; }
+    .empty-sub { font-size: 13px; color: #334155; max-width: 280px; line-height: 1.5; }
+
+    /* ── CONVO ITEM ── */
+    .convo-item {
+      padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04); margin-bottom: 10px;
+    }
+    .convo-item:last-child { margin-bottom: 0; }
+    .convo-q { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+    .convo-a { font-size: 12px; color: #7dd3fc; margin-bottom: 4px; }
+    .convo-time { font-size: 11px; color: #334155; }
+
+    /* ── EMBED CODE ── */
+    .embed-box {
+      background: #020509; border: 1px solid rgba(108,63,197,0.25);
+      border-radius: 14px; padding: 20px; font-family: 'Courier New', monospace;
+      font-size: 13px; color: #7dd3fc; word-break: break-all; line-height: 1.6;
+      position: relative;
+    }
+    .copy-btn {
+      padding: 9px 20px; background: rgba(108,63,197,0.2);
+      border: 1px solid rgba(108,63,197,0.4); color: #c4b5fd;
+      border-radius: 10px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .2s;
+    }
+    .copy-btn:hover { background: rgba(108,63,197,0.35); }
+    .install-tip {
+      background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.15);
+      border-radius: 14px; padding: 18px;
+    }
+    .install-tip h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #7dd3fc; }
+    .install-tip p { font-size: 12px; color: #475569; line-height: 1.6; }
+
+    /* ── BILLING ── */
+    .billing-card {
+      background: rgba(0,112,243,0.07); border: 1px solid rgba(0,112,243,0.25);
+      border-radius: 18px; padding: 22px; margin-bottom: 20px;
+    }
+    .billing-card h3 { font-size: 15px; font-weight: 700; color: #93c5fd; margin-bottom: 6px; }
+    .billing-card p { font-size: 13px; color: #64748b; margin-bottom: 16px; }
+
+    /* ── BUTTONS ── */
+    .btn { padding: 10px 20px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 600; border: none; }
+    .btn-primary { background: linear-gradient(135deg, #6c3fc5, #4a2d8a); color: white; }
+    .btn-outline { background: rgba(108,63,197,0.12); border: 1px solid rgba(108,63,197,0.35); color: #c4b5fd; }
+
+    /* ── PLAN BADGES ── */
+    .plan-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .plan-starter { background: rgba(108,63,197,0.2); color: #c4b5fd; }
+    .plan-growth  { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+    .plan-premium { background: rgba(234,179,8,0.2); color: #fde047; }
+
+    /* ── SETTINGS (within dashboard) ── */
+    .settings-form { display: flex; flex-direction: column; gap: 20px; max-width: 560px; }
+    .field label { display: block; font-size: 13px; color: #94a3b8; font-weight: 600; margin-bottom: 6px; }
+    .field-hint { font-size: 12px; color: #334155; margin-top: 5px; }
+    textarea, input[type=text] {
+      width: 100%; padding: 12px 14px;
+      background: rgba(5,8,15,0.9); border: 1.5px solid rgba(148,163,184,0.15);
+      border-radius: 12px; color: #e8eef6; font-size: 14px; outline: none;
+      font-family: inherit; transition: border .2s;
+    }
+    textarea:focus, input[type=text]:focus { border-color: #6c3fc5; }
+    textarea { resize: vertical; min-height: 100px; }
+    input[type=color] {
+      width: 52px; height: 44px; padding: 4px 6px; border-radius: 10px;
+      border: 1.5px solid rgba(148,163,184,0.18); background: rgba(5,8,15,0.9); cursor: pointer;
+    }
+    .color-row { display: flex; align-items: center; gap: 12px; }
+    .color-hex {
+      flex: 1; padding: 12px 14px; background: rgba(5,8,15,0.9);
+      border: 1.5px solid rgba(148,163,184,0.15); border-radius: 12px;
+      font-size: 14px; color: #94a3b8; font-family: monospace;
+    }
+    .saved-msg { font-size: 13px; color: #22c55e; display: none; }
+
+    /* ── LOGIN WALL ── */
+    .login-wall {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; flex-direction: column; gap: 16px;
+      text-align: center; padding: 24px; width: 100%;
+    }
+    .login-wall h2 { font-size: 30px; font-weight: 800; }
+    .login-wall p { color: #64748b; }
+    .login-wall a {
+      padding: 14px 28px; background: linear-gradient(135deg, #6c3fc5, #4a2d8a);
+      color: white; border-radius: 14px; font-size: 15px; font-weight: 700;
+      text-decoration: none;
+    }
+
+    /* ── HELP ── */
+    .help-item { border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 18px; margin-bottom: 12px; }
+    .help-q { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+    .help-a { font-size: 13px; color: #64748b; line-height: 1.6; }
+
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .main { margin-left: 0; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN WALL ── -->
+<div id="wall" style="display:none">
+  <div class="login-wall">
+    <div style="font-size:48px">🤖</div>
+    <h2>Welcome to ChatFlow</h2>
+    <p>Sign in to access your dashboard.</p>
+    <a href="/register.html">Get Started Free →</a>
+    <a href="/register.html" style="color:#8b5cf6;font-size:14px;background:none;padding:0;">Already have an account? Log in</a>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app" style="display:none; width:100%; display:none;">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">ChatFlow</div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="showPage('overview', this)">
+        <span class="nav-icon">📊</span> Overview
+      </button>
+      <button class="nav-item" onclick="showPage('leads', this)">
+        <span class="nav-icon">👤</span> Leads
+      </button>
+      <button class="nav-item" onclick="showPage('conversations', this)">
+        <span class="nav-icon">💬</span> Conversations
+      </button>
+      <button class="nav-item" onclick="showPage('settings', this)">
+        <span class="nav-icon">⚙️</span> Settings
+      </button>
+      <button class="nav-item" onclick="showPage('embed', this)">
+        <span class="nav-icon">🔗</span> Embed Code
+      </button>
+      <button class="nav-item" onclick="showPage('help', this)">
+        <span class="nav-icon">❓</span> Help
+      </button>
+      <div class="nav-spacer"></div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">
+        <span>🚪</span> Log out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Overview</div>
+      <div class="topbar-right">
+        <span class="biz-name" id="bizname"></span>
+        <div class="avatar" id="bizAvatar">—</div>
+      </div>
+    </div>
+
+    <!-- ── OVERVIEW PAGE ── -->
+    <div class="page active" id="page-overview">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon purple">👤</div>
+          <div class="stat-label">Total Leads</div>
+          <div class="stat-val" id="leadCount">—</div>
+          <div class="stat-sub">Captured from widget</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">💬</div>
+          <div class="stat-label">Conversations</div>
+          <div class="stat-val" id="convoCount">—</div>
+          <div class="stat-sub">Total widget chats</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon yellow">⭐</div>
+          <div class="stat-label">Plan</div>
+          <div class="stat-val" id="planVal" style="font-size:18px;margin-top:10px">—</div>
+          <div class="stat-sub">Current subscription</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div class="stat-label">Status</div>
+          <div class="stat-val" style="color:#22c55e;font-size:20px;margin-top:10px">● Live</div>
+          <div class="stat-sub">Widget is active</div>
+        </div>
+      </div>
+
+      <!-- Billing -->
+      <div class="billing-card" id="paypal-section">
+        <h3>💳 Set Up PayPal Billing</h3>
+        <p>Activate your subscription to keep your widget running after the free trial.</p>
+        <div id="paypal-buttons" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+      </div>
+
+      <!-- Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Conversations — Last 7 Days</div>
+        </div>
+        <div class="chart-bars" id="chartBars"></div>
+        <div class="bar-labels" id="chartLabels"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Leads</div></div>
+          <div id="leads-overview"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Conversations</div></div>
+          <div id="convos-overview"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── LEADS PAGE ── -->
+    <div class="page" id="page-leads">
+      <div class="page-header">
+        <div class="page-title">Leads</div>
+        <div class="page-sub">All contacts captured by your widget</div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="leads-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- ── CONVERSATIONS PAGE ── -->
+    <div class="page" id="page-conversations">
+      <div class="page-header">
+        <div class="page-title">Conversations</div>
+        <div class="page-sub">Full chat history from your widget</div>
+      </div>
+      <div id="convos-full"></div>
+    </div>
+
+    <!-- ── SETTINGS PAGE ── -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div class="page-title">Widget Settings</div>
+        <div class="page-sub">Customize how your AI widget looks and behaves</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:20px">🤖 AI Personality</div>
+        <div class="settings-form">
+          <div class="field">
+            <label>System Prompt</label>
+            <textarea id="s-prompt" rows="4" placeholder="You are a helpful assistant for..."></textarea>
+            <div class="field-hint">Defines how your AI behaves and what it knows about your business.</div>
+          </div>
+          <div class="field">
+            <label>Greeting Message</label>
+            <input type="text" id="s-greeting" placeholder="Hey! How can I help you today?"/>
+            <div class="field-hint">The first message visitors see when they open the chat.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:20px">🎨 Appearance</div>
+        <div class="settings-form">
+          <div class="field">
+            <label>Widget Primary Color</label>
+            <div class="color-row">
+              <input type="color" id="s-color" value="#6c3fc5" oninput="updateColorHex()"/>
+              <div class="color-hex" id="colorHex">#6c3fc5</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        <span class="saved-msg" id="saved-msg">✓ Saved!</span>
+      </div>
+    </div>
+
+    <!-- ── EMBED CODE PAGE ── -->
+    <div class="page" id="page-embed">
+      <div class="page-header">
+        <div class="page-title">Embed Code</div>
+        <div class="page-sub">Install your widget on any website in seconds</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:6px">Your unique snippet</div>
+        <p style="font-size:13px;color:#475569;margin-bottom:16px">Paste this before the <code style="color:#7dd3fc">&lt;/body&gt;</code> tag on your website:</p>
+        <div class="embed-box" id="embedCode"></div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <button class="copy-btn" onclick="copyCode()">📋 Copy Code</button>
+        </div>
+      </div>
+      <div class="install-tip">
+        <h4>📦 Platform Instructions</h4>
+        <p><strong style="color:#e8eef6">WordPress:</strong> Paste in Appearance → Theme Editor → footer.php, or use a Custom HTML widget.<br/>
+        <strong style="color:#e8eef6">Wix / Squarespace:</strong> Add a Custom HTML element to your page and paste the code.<br/>
+        <strong style="color:#e8eef6">Webflow:</strong> Site Settings → Custom Code → Footer Code.</p>
+      </div>
+    </div>
+
+    <!-- ── HELP PAGE ── -->
+    <div class="page" id="page-help">
+      <div class="page-header">
+        <div class="page-title">Help &amp; Support</div>
+        <div class="page-sub">Answers to common questions</div>
+      </div>
+      <div class="help-item">
+        <div class="help-q">How do I install the widget on my website?</div>
+        <div class="help-a">Go to the Embed Code section in your sidebar. Copy the snippet and paste it before the &lt;/body&gt; tag on every page you want the widget to appear.</div>
+      </div>
+      <div class="help-item">
+        <div class="help-q">How do I customize the AI's responses?</div>
+        <div class="help-a">Go to Settings and update the System Prompt. Describe your business, hours, services, and pricing. The more detail you give, the smarter the AI becomes.</div>
+      </div>
+      <div class="help-item">
+        <div class="help-q">Where do leads go after they're captured?</div>
+        <div class="help-a">All leads appear in your Leads section immediately. You'll see the visitor's name, email address, and the date they were captured.</div>
+      </div>
+      <div class="help-item">
+        <div class="help-q">How do I upgrade my plan?</div>
+        <div class="help-a">Visit the Overview page and use the billing section to switch plans via PayPal. Changes take effect immediately.</div>
+      </div>
+      <div class="help-item">
+        <div class="help-q">Need more help?</div>
+        <div class="help-a">Email us at <strong style="color:#c4b5fd">support@chatflow.ai</strong> and we'll get back to you within 24 hours.</div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+const token    = localStorage.getItem('chatflow_token');
+const bizId    = localStorage.getItem('chatflow_bizid');
+const bizName  = localStorage.getItem('chatflow_bizname');
+
+function logout() { localStorage.clear(); window.location = '/'; }
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { overview: 'Overview', leads: 'Leads', conversations: 'Conversations', settings: 'Settings', embed: 'Embed Code', help: 'Help' };
+  document.getElementById('pageTitle').textContent = titles[name] || '';
+}
+
+function updateColorHex() {
+  document.getElementById('colorHex').textContent = document.getElementById('s-color').value;
+}
+
+const PLAN_PRICES = { starter: 79, growth: 149, premium: 299 };
+const PAYPAL_LINKS = {
+  starter: 'https://www.paypal.com/subscribe?cmd=_s-xclick&hosted_button_id=STARTER_ID',
+  growth:  'https://www.paypal.com/subscribe?cmd=_s-xclick&hosted_button_id=GROWTH_ID',
+  premium: 'https://www.paypal.com/subscribe?cmd=_s-xclick&hosted_button_id=PREMIUM_ID'
+};
+
+function renderPayPal(plan) {
+  document.getElementById('paypal-buttons').innerHTML = `
+    <a href="${PAYPAL_LINKS[plan]||'#'}" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:#0070f3;color:white;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none">
+      <img src="https://www.paypalobjects.com/webstatic/en_US/i/buttons/PP_logo_h_100x26.png" height="18" alt="PayPal"/> Subscribe — $${PLAN_PRICES[plan]||'—'}/mo
+    </a>
+    <button onclick="window.location='/register.html'" style="padding:10px 16px;background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.15);border-radius:10px;color:#94a3b8;font-size:13px;cursor:pointer">Change Plan</button>
+  `;
+}
+
+function buildChart(convos) {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push({ label: d.toLocaleDateString('en-US', { weekday: 'short' }), date: d.toISOString().slice(0, 10) });
+  }
+  const counts = days.map(day => convos.filter(c => c.created_at && c.created_at.startsWith(day.date)).length);
+  const max = Math.max(...counts, 1);
+  document.getElementById('chartBars').innerHTML = counts.map((c, i) =>
+    `<div class="bar" data-val="${c}" style="height:${Math.round((c/max)*96)+4}px" title="${days[i].label}: ${c}"></div>`
+  ).join('');
+  document.getElementById('chartLabels').innerHTML = days.map(d => `<div class="bar-label">${d.label}</div>`).join('');
+}
+
+function emptyState(icon, title, sub) {
+  return `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-title">${title}</div><div class="empty-sub">${sub}</div></div>`;
+}
+
+function renderLeadsTable(leads) {
+  if (!leads.length) {
+    return `<div style="padding:24px">${emptyState('👤', 'No leads yet', 'Share your widget link or embed it on your website to start capturing leads.')}</div>`;
+  }
+  return `<table>
+    <thead><tr><th>Name</th><th>Email</th><th>Date</th></tr></thead>
+    <tbody>${leads.map(l => `<tr>
+      <td><span class="lead-name">${l.name || 'Anonymous'}</span></td>
+      <td><span class="lead-email">${l.email || '—'}</span></td>
+      <td><span class="lead-date">${l.captured_at || '—'}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderConvos(convos) {
+  if (!convos.length) return emptyState('💬', 'No conversations yet', 'Once visitors start chatting with your widget, conversations will appear here.');
+  return convos.map(c => `<div class="card convo-item" style="border-radius:14px;padding:16px;margin-bottom:12px">
+    <div class="convo-q">${c.user_message}</div>
+    <div class="convo-a">AI: ${(c.bot_reply||'').slice(0,100)}${c.bot_reply&&c.bot_reply.length>100?'...':''}</div>
+    <div class="convo-time">${c.created_at}</div>
+  </div>`).join('');
+}
+
+async function saveSettings() {
+  const body = {
+    system_prompt: document.getElementById('s-prompt').value,
+    primary_color: document.getElementById('s-color').value,
+    greeting: document.getElementById('s-greeting').value
+  };
+  const r = await fetch('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify(body)
+  });
+  if (r.ok) {
+    const m = document.getElementById('saved-msg');
+    m.style.display = 'inline';
+    setTimeout(() => m.style.display = 'none', 2500);
+  }
+}
+
+function copyCode() {
+  const txt = document.getElementById('embedCode').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy Code', 2000);
+  });
+}
+
+async function load() {
+  if (!token) { document.getElementById('wall').style.display = 'flex'; return; }
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('wall').style.display = 'none';
+
+  // Set biz name & avatar
+  if (bizName) {
+    document.getElementById('bizname').textContent = bizName;
+    const initials = bizName.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+    document.getElementById('bizAvatar').textContent = initials;
+  }
+
+  // Embed code
+  document.getElementById('embedCode').textContent = `<script src="http://localhost:4000/widget.js?business=${bizId}"><\/script>`;
+
+  try {
+    const r = await fetch('/api/dashboard', { headers: { Authorization: 'Bearer ' + token } });
+    const d = await r.json();
+    if (d.error) { localStorage.clear(); window.location = '/'; return; }
+
+    document.getElementById('leadCount').textContent  = d.leads.length;
+    document.getElementById('convoCount').textContent = d.totalConversations;
+
+    const plan = d.business.plan || 'starter';
+    const planCap = plan.charAt(0).toUpperCase() + plan.slice(1);
+    document.getElementById('planVal').innerHTML = `<span class="plan-badge plan-${plan}">${planCap}</span>`;
+
+    // Overview leads & convos
+    const ol = d.leads.slice(0,3);
+    document.getElementById('leads-overview').innerHTML = ol.length
+      ? ol.map(l => `<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><div style="font-weight:600;font-size:13px">${l.name||'Anonymous'}</div><div style="font-size:12px;color:#64748b;margin-top:2px">${l.email||'No email'}</div></div>`).join('')
+      : emptyState('👤', 'No leads yet', 'Install your widget to start capturing leads.');
+
+    document.getElementById('convos-overview').innerHTML = d.recentConversations.length
+      ? d.recentConversations.slice(0,3).map(c => `<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><div style="font-weight:600;font-size:13px">${c.user_message}</div><div style="font-size:12px;color:#7dd3fc;margin-top:2px">${(c.bot_reply||'').slice(0,60)}...</div></div>`).join('')
+      : emptyState('💬', 'No conversations yet', 'Your widget will log all chats here.');
+
+    // Full leads table
+    document.getElementById('leads-table-wrap').innerHTML = renderLeadsTable(d.leads);
+
+    // Full convos
+    document.getElementById('convos-full').innerHTML = renderConvos(d.recentConversations);
+
+    buildChart(d.recentConversations);
+    renderPayPal(plan);
+
+    // Settings
+    document.getElementById('s-prompt').value   = d.business.system_prompt || '';
+    document.getElementById('s-color').value    = d.business.primary_color  || '#6c3fc5';
+    document.getElementById('s-greeting').value = d.business.greeting       || '';
+    updateColorHex();
+
+  } catch(e) { localStorage.clear(); window.location = '/'; }
+}
+
+load();
+</script>
+</body>
+</html>
